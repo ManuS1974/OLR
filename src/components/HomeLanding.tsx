@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, BookOpen, ScrollText, Compass } from 'lucide-react';
+import { BookOpen, ScrollText, Compass } from 'lucide-react';
 import { NAV_ITEMS, SectionId } from '../data/romanianHistoryData';
 
 import epigrafieImg from '../assets/images/origini_epigrafie_dacia_1797441493214.jpg';
@@ -23,7 +23,7 @@ const VISUAL_PLATES: VisualPlate[] = [
   {
     id: 'plate-epigrafie',
     title: 'Epigrafia daco-romană și substratul',
-    caption: 'Inscripție latină din Dacia romană și vas ceramic autohton',
+    caption: 'Inscripție antică și vas ceramic autohton',
     imageSrc: epigrafieImg,
     targetSection: 'sec-straturi',
     fallbackIcon: 'epigraphy',
@@ -31,7 +31,7 @@ const VISUAL_PLATES: VisualPlate[] = [
   {
     id: 'plate-tiparituri',
     title: 'Primele tipărituri și texte românești',
-    caption: 'Tiparnița lui Coresi (1561) și textele vechi în alfabet latin (1593)',
+    caption: 'Lucrările lui Coresi (1561) și rugăciunea în grafie latină (1593)',
     imageSrc: tiparituriImg,
     targetSection: 'sec-dialecte',
     fallbackIcon: 'printing',
@@ -39,7 +39,7 @@ const VISUAL_PLATES: VisualPlate[] = [
   {
     id: 'plate-cronici',
     title: 'Cronicile și harta spațiului carpato-dunărean',
-    caption: 'Letopisețele secolelor XVII–XVIII despre originea și unitatea limbii',
+    caption: 'Letopisețele secolelor XVII–XVIII despre unitatea graiului strămoșesc',
     imageSrc: croniciImg,
     targetSection: 'sec-cronicari',
     fallbackIcon: 'chronicle',
@@ -66,12 +66,12 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ onSelectSection }) => 
         aria-label="Cuprins interactiv"
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch"
       >
-        {/* Left Zone: Numbered 2-Column Vertical Buttons */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-5 sm:p-7 flex flex-col justify-center transition-colors">
-          <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-flow-col sm:grid-rows-5 gap-3">
+        {/* Left Zone: 2 Equal Columns Navigation Buttons (no arrows) */}
+        <div className="lg:col-span-7 bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-6 flex flex-col justify-center transition-colors">
+          <div className="grid grid-cols-2 grid-flow-col grid-rows-5 gap-2 sm:gap-2.5">
             {NAV_ITEMS.map((item) => {
               const baseBtn =
-                'group w-full min-w-0 min-h-[54px] px-3.5 py-3 rounded-xl border text-center grid grid-cols-[16px_1fr_16px] items-center gap-2 transition-all duration-150 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
+                'w-full min-w-0 px-2.5 sm:px-3 py-2 rounded-lg border text-center flex items-center justify-center transition-all duration-150 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
 
               const themeClasses = item.isUtility
                 ? 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D] hover:border-[#B07D2B] dark:hover:border-[#B08439]'
@@ -84,14 +84,9 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ onSelectSection }) => 
                   onClick={() => onSelectSection(item.id)}
                   className={`${baseBtn} ${themeClasses}`}
                 >
-                  <span aria-hidden="true" />
-                  <span className="text-sm font-semibold leading-snug tracking-normal text-center">
+                  <span className="text-[13px] sm:text-sm font-semibold leading-snug tracking-normal text-center">
                     {item.shortLabel}
                   </span>
-                  <ArrowRight
-                    className="w-4 h-4 shrink-0 justify-self-end opacity-60 group-hover:opacity-100 group-hover:translate-x-0.5 transition-all"
-                    aria-hidden="true"
-                  />
                 </button>
               );
             })}

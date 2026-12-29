@@ -33,9 +33,9 @@ export const SectionFooterActions: React.FC<SectionFooterActionsProps> = ({
       <button
         type="button"
         onClick={scrollToTop}
-        className="min-h-[42px] inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+        className="inline-flex items-center gap-1 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
       >
-        <ArrowUp className="w-4 h-4" aria-hidden="true" />
+        <ArrowUp className="w-3.5 h-3.5" aria-hidden="true" />
         Sus
       </button>
     </div>

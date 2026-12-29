@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUp, Moon, Sun, Presentation } from 'lucide-react';
+import { ArrowUp, Download, Moon, Sun, Presentation } from 'lucide-react';
 import {
   CanvasMode,
   NAV_ITEMS,
@@ -96,6 +96,8 @@ export default function App() {
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() =>
     hasValidAccessSession()
   );
+  const [isZipping, setIsZipping] = useState<boolean>(false);
+  const [zipMessage, setZipMessage] = useState<string | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
@@ -294,6 +296,64 @@ export default function App() {
     }
   };
 
+  const handleDownloadGithubZip = async () => {
+    if (!import.meta.env.DEV || isZipping) return;
+    setIsZipping(true);
+    setZipMessage(null);
+    try {
+      const response = await fetch('/__editor/github-pages.zip', {
+        cache: 'no-store',
+      });
+      if (!response.ok) {
+        throw new Error('Nu s-a putut genera arhiva ZIP.');
+      }
+      const blob = await response.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'github-pages-update.zip';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setZipMessage('Arhiva ZIP a fost descărcată.');
+    } catch {
+      setZipMessage('Eroare la generarea arhivei ZIP.');
+    } finally {
+      setIsZipping(false);
+    }
+  };
+
+  const editorZipHeaderControl = import.meta.env.DEV ? (
+    <button
+      type="button"
+      onClick={handleDownloadGithubZip}
+      disabled={isZipping}
+      title={zipMessage ?? 'Descarcă index.html și assets/ pentru GitHub Pages'}
+      className="no-print h-9 inline-flex items-center gap-1.5 px-2.5 text-xs font-semibold rounded-lg border border-[#E8D5B5]/60 bg-[#B07D2B]/85 text-[#FFFAF2] hover:bg-[#B07D2B] disabled:opacity-60 transition-colors shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5]"
+    >
+      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span>
+        {isZipping ? 'ZIP...' : zipMessage === 'Arhiva ZIP a fost descărcată.' ? 'ZIP descărcat' : 'Actualizare GitHub (ZIP)'}
+      </span>
+    </button>
+  ) : null;
+
+  const editorZipGateControl = import.meta.env.DEV ? (
+    <button
+      type="button"
+      onClick={handleDownloadGithubZip}
+      disabled={isZipping}
+      title={zipMessage ?? 'Descarcă index.html și assets/ pentru GitHub Pages'}
+      className="no-print min-h-[44px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-[#B07D2B] bg-[#FBF3E2] dark:bg-[#2B2317] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D] disabled:opacity-60 transition-colors shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+    >
+      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+      <span>
+        {isZipping ? 'ZIP...' : zipMessage === 'Arhiva ZIP a fost descărcată.' ? 'ZIP descărcat' : 'Actualizare GitHub (ZIP)'}
+      </span>
+    </button>
+  ) : null;
+
   if (!isUnlocked) {
     return (
       <>
@@ -303,6 +363,7 @@ export default function App() {
           onToggleDark={() => setIsDark((prev) => !prev)}
           onToggleProjection={handleToggleProjection}
           onUnlock={() => setIsUnlocked(true)}
+          editorAction={editorZipGateControl}
         />
         {printNotice}
       </>
@@ -312,86 +373,80 @@ export default function App() {
   return (
     <>
     <div className="no-print min-h-screen w-full flex flex-col bg-[#FBF9F5] dark:bg-[#12100E] text-stone-900 dark:text-[#F3EFE7] overflow-x-hidden transition-colors">
-      {/* Editorial Header (Centered Title + icon-only Projection & Theme toggles + centered Home Search Bar) */}
+      {/* Editorial Header (Single-line centered Title + icon-only Projection & Theme toggles + compact Search Bar) */}
       <header className="bg-gradient-to-br from-[#2B1D22] via-[#581E28] to-[#7C2A36] dark:from-[#1A1416] dark:via-[#2B161C] dark:to-[#3E1C25] text-[#FFFAF2] border-b-2 border-[#B07D2B] dark:border-[#9A6F28]">
-        <div className="app-container max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
-          <div className="flex flex-col gap-3 sm:grid sm:grid-cols-[100px_1fr_100px] sm:items-center sm:gap-4">
-            <div className="hidden sm:block" aria-hidden="true" />
+        <div className="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 pb-5 sm:pt-5 sm:pb-6">
+          <div className="flex items-center justify-end gap-1.5 mb-2 sm:mb-1">
+            {editorZipHeaderControl}
+            <button
+              type="button"
+              onClick={handleToggleProjection}
+              aria-pressed={isProjection}
+              aria-label={
+                isProjection
+                  ? 'Dezactivează modul proiecție (ecran mare / distanță)'
+                  : 'Activează modul proiecție (ecran mare / distanță)'
+              }
+              title={
+                isProjection
+                  ? 'Dezactivează modul proiecție (tot ecranul)'
+                  : 'Mod proiecție (tot ecranul / distanță)'
+              }
+              className={`w-9 h-9 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] ${
+                isProjection
+                  ? 'bg-[#B07D2B] border-[#E8D5B5] text-white'
+                  : 'bg-white/12 border-white/25 text-[#FFFAF2] hover:bg-white/20'
+              }`}
+            >
+              <Presentation className="w-4 h-4" aria-hidden="true" />
+            </button>
 
-            <div className="order-2 sm:order-none min-w-0 text-center">
-              <h1 className="text-center text-[clamp(1.55rem,4.2vw,2.6rem)] font-semibold tracking-tight text-[#FFFAF2] leading-tight">
-                {activeSection ? (
-                  <button
-                    type="button"
-                    onClick={handleGoHome}
-                    className="text-center hover:text-[#F5E1BE] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8D5B5] rounded"
-                  >
-                    Originea și evoluția limbii române
-                  </button>
-                ) : (
-                  'Originea și evoluția limbii române'
-                )}
-              </h1>
-            </div>
-
-            <div className="order-1 sm:order-none flex items-center justify-end gap-2 shrink-0">
-              <button
-                type="button"
-                onClick={handleToggleProjection}
-                aria-pressed={isProjection}
-                aria-label={
-                  isProjection
-                    ? 'Dezactivează modul proiecție (ecran mare / distanță)'
-                    : 'Activează modul proiecție (ecran mare / distanță)'
-                }
-                title={
-                  isProjection
-                    ? 'Dezactivează modul proiecție (tot ecranul)'
-                    : 'Mod proiecție (tot ecranul / distanță)'
-                }
-                className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] ${
-                  isProjection
-                    ? 'bg-[#B07D2B] border-[#E8D5B5] text-white'
-                    : 'bg-white/12 border-white/25 text-[#FFFAF2] hover:bg-white/20'
-                }`}
-              >
-                <Presentation className="w-5 h-5" aria-hidden="true" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setIsDark((prev) => !prev)}
-                aria-pressed={isDark}
-                aria-label={isDark ? 'Mod luminos' : 'Mod nocturn'}
-                title={isDark ? 'Mod luminos' : 'Mod nocturn'}
-                className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg bg-white/12 border border-white/25 text-[#FFFAF2] hover:bg-white/20 transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5]"
-              >
-                {isDark ? (
-                  <Sun className="w-5 h-5 text-[#F3CF8A]" aria-hidden="true" />
-                ) : (
-                  <Moon className="w-5 h-5 text-[#E8D5B5]" aria-hidden="true" />
-                )}
-              </button>
-            </div>
+            <button
+              type="button"
+              onClick={() => setIsDark((prev) => !prev)}
+              aria-pressed={isDark}
+              aria-label={isDark ? 'Mod luminos' : 'Mod nocturn'}
+              title={isDark ? 'Mod luminos' : 'Mod nocturn'}
+              className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-white/12 border border-white/25 text-[#FFFAF2] hover:bg-white/20 transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5]"
+            >
+              {isDark ? (
+                <Sun className="w-4 h-4 text-[#F3CF8A]" aria-hidden="true" />
+              ) : (
+                <Moon className="w-4 h-4 text-[#E8D5B5]" aria-hidden="true" />
+              )}
+            </button>
           </div>
+
+          <h1 className="w-full text-center whitespace-nowrap text-[clamp(0.95rem,3.6vw,2.25rem)] font-semibold tracking-tight text-[#FFFAF2] leading-tight">
+            {activeSection ? (
+              <button
+                type="button"
+                onClick={handleGoHome}
+                className="whitespace-nowrap text-center hover:text-[#F5E1BE] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8D5B5] rounded"
+              >
+                Originea și evoluția limbii române
+              </button>
+            ) : (
+              'Originea și evoluția limbii române'
+            )}
+          </h1>
 
           {activeSection !== 'sec-test-grila' && inlineSearchBar}
         </div>
       </header>
 
-      {/* Compact Section Navigation Toolbar (shown only after opening a button) */}
+      {/* Compact Section Navigation Toolbar (2 equal columns, no arrows) */}
       {activeSection !== null && (
         <nav
           aria-label="Secțiuni tematice"
           className="bg-white dark:bg-[#1A1715] border-b border-stone-200 dark:border-[#36302B] transition-colors"
         >
-          <div className="app-container max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-3">
-
-            <div className="grid grid-cols-2 grid-flow-col grid-rows-5 gap-2">
+          <div className="app-container max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5">
+            <div className="grid grid-cols-2 grid-flow-col grid-rows-5 gap-1.5 sm:gap-2">
               {NAV_ITEMS.map((item) => {
                 const isActive = activeSection === item.id;
                 const baseBtn =
-                  'w-full min-w-0 min-h-[44px] px-3 sm:px-4 py-2 text-center flex items-center justify-center text-xs sm:text-[13px] font-semibold rounded-lg border transition-colors whitespace-normal leading-snug cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
+                  'w-full min-w-0 px-2.5 py-1.5 text-center flex items-center justify-center text-xs sm:text-[13px] font-semibold rounded-lg border transition-colors whitespace-normal leading-snug cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
 
                 let stateClasses = '';
                 if (item.isUtility) {
@@ -514,9 +569,9 @@ export default function App() {
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             aria-label="Sus"
             title="Mergi sus"
-            className="floating-nav-btn min-h-[42px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+            className="floating-nav-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
           >
-            <ArrowUp className="w-4 h-4 shrink-0" aria-hidden="true" />
+            <ArrowUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Sus</span>
           </button>
         </div>

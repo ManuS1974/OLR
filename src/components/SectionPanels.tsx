@@ -95,8 +95,8 @@ export const SectionTeritoriu: React.FC<SectionProps> = ({
     className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
   >
     <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
-      <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-        Teritoriul de formare a poporului român și a limbii române
+      <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+        Teritoriul de formare a poporului și limbii române
       </h2>
       {searchBar}
     </div>
@@ -235,8 +235,8 @@ export const SectionRosetti: React.FC<SectionProps> = ({
     className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
   >
     <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
-      <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-        Definiția genealogică a limbii române (Alexandru Rosetti)
+      <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+        Definiția genealogică (Alexandru Rosetti)
       </h2>
       {searchBar}
     </div>
@@ -317,8 +317,8 @@ export const SectionStraturi: React.FC<SectionProps> = ({
     className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
   >
     <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
-      <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-        Straturile limbii române
+      <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+        Straturile lexicale
       </h2>
       {searchBar}
     </div>
@@ -771,9 +771,8 @@ export const SectionParasirea: React.FC<SectionProps> = ({
     className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
   >
     <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
-      <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-        „Părăsirea” Daciei (teorie care contrazice continuitatea românilor în
-        Dacia)
+      <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+        „Părăsirea” Daciei (teorie care contrazice continuitatea românilor)
       </h2>
       {searchBar}
     </div>
@@ -881,8 +880,8 @@ export const SectionDialecte: React.FC<SectionProps> = ({
     className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
   >
     <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
-      <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-        Apariția limbii române. Româna comună și dialectele
+      <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+        Apariția idiomului comun și dialectele
       </h2>
       {searchBar}
     </div>
@@ -1188,9 +1187,8 @@ export const SectionCronicari: React.FC<SectionProps> = ({
     className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
   >
     <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
-      <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-        Opiniile cronicarilor despre limba română, unitatea de limbă și neam a
-        românilor
+      <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+        Opiniile cronicarilor despre unitatea de limbă și neam
       </h2>
       {searchBar}
     </div>
@@ -1358,8 +1356,8 @@ export const SectionAlfabete: React.FC<SectionProps> = ({
     className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
   >
     <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
-      <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-        Alfabete: alfabetul latin și alfabetul slavon (chirilic)
+      <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+        Sistemele latin și slavon (chirilic)
       </h2>
       {searchBar}
     </div>

@@ -39,6 +39,7 @@ interface AccessGateProps {
   onToggleDark: () => void;
   onToggleProjection: () => void;
   onUnlock: () => void;
+  editorAction?: React.ReactNode;
 }
 
 export const AccessGate: React.FC<AccessGateProps> = ({
@@ -47,6 +48,7 @@ export const AccessGate: React.FC<AccessGateProps> = ({
   onToggleDark,
   onToggleProjection,
   onUnlock,
+  editorAction,
 }) => {
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
@@ -93,7 +95,8 @@ export const AccessGate: React.FC<AccessGateProps> = ({
   return (
     <div className="no-print min-h-screen flex flex-col bg-[#FBF9F5] dark:bg-[#12100E] text-stone-900 dark:text-[#F3EFE7] overflow-x-hidden transition-colors">
       {/* Top bar with icon-only projection & theme toggles */}
-      <div className="app-container w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 flex justify-end gap-2">
+      <div className="app-container w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 flex items-center justify-end gap-2">
+        {editorAction}
         <button
           type="button"
           onClick={onToggleProjection}

@@ -2,7 +2,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-display: "Fraunces", Georgia, serif;
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-sans: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
 }
@@ -42,8 +42,8 @@
   body {
     margin: 0;
     font-family: var(--font-sans);
-    font-size: 1rem;
-    line-height: 1.68;
+    font-size: 0.9375rem;
+    line-height: 1.66;
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
     max-width: 100%;
@@ -77,32 +77,40 @@
   h2,
   h3,
   h4 {
-    font-family: var(--font-display);
+    font-family: var(--font-sans);
     text-wrap: balance;
   }
 
   h1 {
-    font-size: clamp(1.6rem, 4.2vw, 2.6rem);
-    line-height: 1.18;
+    font-size: clamp(0.95rem, 3.6vw, 2.25rem);
+    line-height: 1.2;
+    text-wrap: nowrap;
   }
 
   h2 {
-    font-size: clamp(1.3rem, 3vw, 1.875rem);
-    line-height: 1.25;
+    font-size: clamp(1.2rem, 2.6vw, 1.65rem);
+    line-height: 1.28;
   }
 
   h3 {
-    font-size: clamp(1.05rem, 2.1vw, 1.28rem);
-    line-height: 1.32;
+    font-size: clamp(1rem, 1.9vw, 1.15rem);
+    line-height: 1.35;
   }
 
-  /* Unified reading typography & justification inside section articles and boxes */
+  /* Unified font family, size & justification inside section articles and boxes */
   article > p,
   article > ul li,
   article > section > p,
   article > section > ul li,
-  article > div > p {
+  article > div > p,
+  article .box-text p,
+  article .box-text li,
+  article .box-text pre,
+  article blockquote,
+  article table td {
     font-family: var(--font-sans);
+    font-size: 0.9375rem;
+    line-height: 1.66;
     text-align: justify;
     text-justify: inter-word;
     overflow-wrap: break-word;
@@ -111,21 +119,20 @@
   article p.text-center,
   article p.text-left,
   article .text-center p,
-  article .no-justify {
-    text-align: inherit;
-  }
-
-  article .box-text p,
-  article .box-text li,
-  article blockquote {
-    text-align: justify;
-    text-justify: inter-word;
-    overflow-wrap: break-word;
-  }
-
   article .box-text p.text-center,
-  article .box-text .text-center {
+  article .box-text .text-center,
+  article .no-justify {
     text-align: center;
+  }
+
+  article p.text-left,
+  article .text-left {
+    text-align: left;
+  }
+
+  article td.text-center,
+  article td.font-mono {
+    text-align: left;
   }
 }
 
@@ -141,8 +148,8 @@ html.projection-mode article {
 }
 
 html.projection-mode .floating-nav-btn {
-  padding: 0.7rem 1rem;
-  font-size: 0.9rem;
+  padding: 0.45rem 0.8rem;
+  font-size: 0.85rem;
 }
 
 .tabular-nums {

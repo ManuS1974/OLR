@@ -185,19 +185,19 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
       id="sec-test-grila"
       className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
     >
-      {/* Centered Title (fără antet suplimentar și fără bară de căutare) */}
+      {/* Centered Title (fără bară de căutare) */}
       <div className="pb-5 border-b border-stone-200 dark:border-[#36302B] text-center">
-        <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-          Teste-grilă de verificare
+        <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+          Teste
         </h2>
 
         {/* Caseta cu cerința */}
-        <div className="box-text mt-4 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-300 dark:border-[#4A423B] text-[14.5px] sm:text-[15px] font-medium text-stone-900 dark:text-[#F5F1EA] text-center">
+        <div className="box-text mt-4 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-300 dark:border-[#4A423B] text-[15px] font-medium text-stone-900 dark:text-[#F5F1EA] text-center">
           Bifează răsp corect (max 2) la fiecare item de mai jos
         </div>
 
         {/* Caseta doar cu baremul */}
-        <div className="box-text mt-3 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF3E2] dark:bg-[#2B2317] border border-[#DFC088] dark:border-[#6A5127] text-[14.5px] sm:text-[15px] font-medium text-[#6B470C] dark:text-[#ECC781] text-center">
+        <div className="box-text mt-3 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF3E2] dark:bg-[#2B2317] border border-[#DFC088] dark:border-[#6A5127] text-[15px] font-medium text-[#6B470C] dark:text-[#ECC781] text-center">
           La fiecare răspuns unic: 5p, 1 răsp corect din 2 - 2,5p.
         </div>
 
@@ -205,17 +205,17 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
           <button
             type="button"
             onClick={handleGenerateNewTest}
-            className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
           >
             <Shuffle className="w-3.5 h-3.5" />
-            Generează test nou
+            Test nou
           </button>
 
           {(answeredItemsCount > 0 || submitted) && (
             <button
               type="button"
               onClick={handleReplaySameTest}
-              className="min-h-[44px] inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reia acest test
@@ -377,19 +377,18 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
       {/* Bottom Submit Action OR Final Score Summary */}
       {!submitted ? (
         <div className="mt-8 pt-6 border-t border-stone-200 dark:border-[#36302B] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <p className="text-sm text-stone-600 dark:text-[#C8C0B4] tabular-nums">
-            Ați răspuns la{' '}
+          <p className="text-[15px] text-stone-600 dark:text-[#C8C0B4] tabular-nums">
+            Completate:{' '}
             <strong className="text-stone-900 dark:text-[#F5F1EA]">
-              {answeredItemsCount} din {questions.length}
-            </strong>{' '}
-            itemi. Puteți finaliza testul oricând pentru a vedea punctajul.
+              {answeredItemsCount} / {questions.length}
+            </strong>
           </p>
           <button
             type="button"
             onClick={handleSubmit}
-            className="min-h-[44px] px-5 py-3 text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8B2635] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+            className="self-start sm:self-auto px-4 py-2 text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8B2635] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
           >
-            Finalizează testul și calculează punctajul
+            Calculează punctajul
           </button>
         </div>
       ) : (
@@ -451,26 +450,26 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
           </div>
 
           <div className="mt-5 pt-4 border-t border-[#BDD7DB] dark:border-[#2E595F] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-            <p className="text-xs sm:text-sm text-stone-700 dark:text-[#D4CCC0]">
-              Verificați mai sus explicațiile și linkurile către sursa fiecărui
-              răspuns corect sau generați un nou test.
+            <p className="text-[15px] text-stone-700 dark:text-[#D4CCC0]">
+              Consultă mai sus explicațiile și trimiterile către sursele
+              corespunzătoare.
             </p>
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={handleReplaySameTest}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
               >
-                <RotateCcw className="w-4 h-4" />
+                <RotateCcw className="w-3.5 h-3.5" />
                 Reia acest test
               </button>
               <button
                 type="button"
                 onClick={handleGenerateNewTest}
-                className="min-h-[44px] inline-flex items-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
               >
-                <Shuffle className="w-4 h-4" />
-                Generează alt test
+                <Shuffle className="w-3.5 h-3.5" />
+                Test nou
               </button>
             </div>
           </div>

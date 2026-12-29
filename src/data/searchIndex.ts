@@ -108,7 +108,7 @@ export const SEARCH_DOCUMENTS: SearchDocument[] = [
   },
   {
     id: 'sec-alfabete',
-    title: 'Alfabete: Alfabetul latin și alfabetul slavon (chirilic)',
+    title: 'Sistemele latin și slavon (chirilic)',
     body: [
       'alfabetul latin alfabetul slavon chirilic glagolitic Chiril și Metodiu Primul Țarat Bulgar 23 de litere clasice diacritice ă â î ș ț.',
       'Scrisoarea lui Neacșu din Câmpulung 1521 Coresi 1561 Luca Stroci 1593 Școala Ardeleană alfabet de tranziție 1860 1862.',

@@ -44,39 +44,31 @@ export const SectionSearchBar: React.FC<SectionSearchBarProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="no-print mt-4 max-w-xl mx-auto">
-      <div className="flex items-center gap-2">
-        <button
-          type="button"
-          onClick={() => inputRef.current?.focus()}
+    <div className="no-print mt-3 max-w-xs sm:max-w-sm mx-auto">
+      <div className="relative w-full">
+        <Search
+          className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-[#681925] dark:text-[#EDA3AE]"
+          aria-hidden="true"
+        />
+        <input
+          ref={inputRef}
+          type="search"
+          value={query}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder="Caută"
           aria-label="Caută"
-          title="Caută"
-          className="min-w-[44px] min-h-[44px] shrink-0 inline-flex items-center justify-center rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#24201D] text-[#681925] dark:text-[#EDA3AE] hover:border-[#8B2635] dark:hover:border-[#D97A88] transition-colors cursor-pointer touch-manipulation"
-        >
-          <Search className="w-4 h-4" aria-hidden="true" />
-        </button>
-
-        <div className="relative flex-1 min-w-0">
-          <input
-            ref={inputRef}
-            type="search"
-            value={query}
-            onChange={(e) => onChange(e.target.value)}
-            placeholder="Caută"
-            aria-label="Caută"
-            className="w-full min-h-[44px] pl-3.5 pr-9 py-2 text-[15px] rounded-lg bg-[#FBF9F5] dark:bg-[#141210] border border-stone-300 dark:border-[#4A423B] text-stone-900 dark:text-[#F5F1EA] placeholder:text-stone-500 dark:placeholder:text-[#9C9387] focus:outline-none focus:ring-2 focus:ring-[#8B2635] dark:focus:ring-[#D97A88] focus:border-transparent transition-colors"
-          />
-          {query && (
-            <button
-              type="button"
-              onClick={() => onChange('')}
-              aria-label="Șterge căutarea"
-              className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-stone-500 dark:text-[#A39A8E] hover:text-stone-900 dark:hover:text-[#F5F1EA] cursor-pointer"
-            >
-              <X className="w-4 h-4" aria-hidden="true" />
-            </button>
-          )}
-        </div>
+          className="w-full h-9 pl-8 pr-8 py-1 text-sm rounded-lg bg-[#FBF9F5] dark:bg-[#141210] border border-stone-300 dark:border-[#4A423B] text-stone-900 dark:text-[#F5F1EA] placeholder:text-stone-500 dark:placeholder:text-[#9C9387] focus:outline-none focus:ring-2 focus:ring-[#8B2635] dark:focus:ring-[#D97A88] focus:border-transparent transition-colors"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => onChange('')}
+            aria-label="Șterge căutarea"
+            className="absolute right-2 top-1/2 -translate-y-1/2 p-0.5 text-stone-500 dark:text-[#A39A8E] hover:text-stone-900 dark:hover:text-[#F5F1EA] cursor-pointer"
+          >
+            <X className="w-3.5 h-3.5" aria-hidden="true" />
+          </button>
+        )}
       </div>
 
       {results !== null && (

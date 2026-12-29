@@ -24,19 +24,19 @@ export const NAV_ITEMS: NavItem[] = [
   {
     id: 'sec-teritoriu',
     shortLabel: 'Teritoriul & Teoriile',
-    fullTitle: 'Teritoriul de formare a poporului român și a limbii române',
+    fullTitle: 'Teritoriul de formare a poporului și limbii române',
     canvasMode: 'map',
   },
   {
     id: 'sec-rosetti',
     shortLabel: 'Definiția (Al. Rosetti)',
-    fullTitle: 'Definiția genealogică a limbii române — Alexandru Rosetti',
+    fullTitle: 'Definiția genealogică — Alexandru Rosetti',
     canvasMode: 'timeline',
   },
   {
     id: 'sec-straturi',
     shortLabel: 'Straturile limbii române',
-    fullTitle: 'Straturile limbii române (Substratul, Stratul și Adstratul)',
+    fullTitle: 'Straturile lexicale (Substratul, Stratul și Adstratul)',
     canvasMode: 'strata',
   },
   {
@@ -48,19 +48,19 @@ export const NAV_ITEMS: NavItem[] = [
   {
     id: 'sec-dialecte',
     shortLabel: 'Româna comună & Dialecte',
-    fullTitle: 'Apariția limbii române. Româna comună și dialectele',
+    fullTitle: 'Apariția idiomului comun și dialectele',
     canvasMode: 'timeline',
   },
   {
     id: 'sec-cronicari',
     shortLabel: 'Despre istoria limbii/poporului',
-    fullTitle: 'Opiniile cronicarilor despre limba română, unitatea de limbă și neam',
+    fullTitle: 'Opiniile cronicarilor despre unitatea de limbă și neam',
     canvasMode: 'timeline',
   },
   {
     id: 'sec-alfabete',
     shortLabel: 'Alfabete',
-    fullTitle: 'Alfabetul latin și alfabetul slavon (chirilic) — citire și echivalențe',
+    fullTitle: 'Sistemele latin și slavon (chirilic) — citire și echivalențe',
     canvasMode: 'timeline',
   },
   {
@@ -72,8 +72,8 @@ export const NAV_ITEMS: NavItem[] = [
   },
   {
     id: 'sec-test-grila',
-    shortLabel: 'Teste-grilă',
-    fullTitle: 'Teste-grilă de verificare',
+    shortLabel: 'Teste',
+    fullTitle: 'Teste',
     canvasMode: 'timeline',
     isUtility: true,
   },

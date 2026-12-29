@@ -134,7 +134,7 @@ export const QuizPanel: React.FC<QuizPanelProps> = ({
                       key={oi}
                       type="button"
                       onClick={() => handleSelect(item.id, oi)}
-                      className={`min-h-[44px] px-3.5 py-2.5 text-sm text-left rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${btnClasses}`}
+                      className={`px-3 py-1.5 text-sm text-left rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${btnClasses}`}
                     >
                       {opt}
                     </button>
