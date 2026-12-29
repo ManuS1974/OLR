@@ -516,6 +516,14 @@ export default function App() {
               </div>
               <div className="hidden sm:block" aria-hidden="true" />
             </div>
+          ) : activeSection === 'sec-joaca' ? (
+            <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[6.25rem_1fr_6.25rem] items-center gap-x-2">
+              <div className="hidden sm:block" aria-hidden="true" />
+              <h1 className="min-w-0 text-center whitespace-normal [text-wrap:balance] text-[clamp(0.95rem,3vw,1.55rem)] font-semibold tracking-tight text-[#F5E1BE] leading-tight">
+                Petrecerea cuvintelor: hai la joacă, nu la ascultare!
+              </h1>
+              <div className="flex justify-end">{headerRightIcons}</div>
+            </div>
           ) : (
             <div className="flex items-center justify-between gap-2">
               <button
@@ -528,21 +536,15 @@ export default function App() {
                 OLR
               </button>
 
-              {activeSection === 'sec-joaca' ? (
-                <p className="flex-1 min-w-0 text-center font-semibold tracking-wide text-sm sm:text-base text-[#F5E1BE] whitespace-nowrap overflow-hidden text-ellipsis px-1">
-                  Mă joc, deci învăț!
-                </p>
-              ) : (
-                activeSection !== 'sec-test-grila' && (
-                  <SectionSearchBar
-                    query={searchQuery}
-                    onChange={(val) => {
-                      setSearchQuery(val);
-                      if (val) setDictHighlight('');
-                    }}
-                    compact
-                  />
-                )
+              {activeSection !== 'sec-test-grila' && (
+                <SectionSearchBar
+                  query={searchQuery}
+                  onChange={(val) => {
+                    setSearchQuery(val);
+                    if (val) setDictHighlight('');
+                  }}
+                  compact
+                />
               )}
 
               {headerRightIcons}
@@ -567,8 +569,8 @@ export default function App() {
         </div>
       </header>
 
-      {/* Compact Section Navigation Toolbar (centered Dicționar + 2 equal columns 4x2 + centered Teste) */}
-      {activeSection !== null && (
+      {/* Compact Section Navigation Toolbar (hidden in Joacă) */}
+      {activeSection !== null && activeSection !== 'sec-joaca' && (
         <nav
           aria-label="Secțiuni tematice"
           className="bg-white dark:bg-[#1A1715] border-b border-stone-200 dark:border-[#36302B] transition-colors"
@@ -687,7 +689,10 @@ export default function App() {
                 }
               />
             ) : activeSection === 'sec-joaca' ? (
-              <GamesPanel onJumpToPassage={handleJumpToPassage} />
+              <GamesPanel
+                onJumpToPassage={handleJumpToPassage}
+                onExitToApp={handleGoHome}
+              />
             ) : (
               renderSectionById(
                 activeSection,
