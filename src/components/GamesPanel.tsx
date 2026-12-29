@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowDown,
+  ArrowRight,
   ArrowUp,
   BookOpen,
   CheckCircle2,
@@ -16,7 +17,10 @@ import {
   Trophy,
   XCircle,
 } from 'lucide-react';
-import { SLAVONIC_ALPHABET_EQUIVALENCES } from '../data/romanianHistoryData';
+import {
+  SectionId,
+  SLAVONIC_ALPHABET_EQUIVALENCES,
+} from '../data/romanianHistoryData';
 import {
   CIPHER_CHALLENGES,
   CipherWordChallenge,
@@ -31,12 +35,21 @@ import {
 
 type GameId = 'vama' | 'coresi' | 'timp' | 'gura';
 
+export interface GamesPanelProps {
+  onJumpToPassage?: (
+    targetSection: SectionId,
+    subAnchor: string | undefined,
+    matchText: string
+  ) => void;
+}
+
 interface GameMeta {
   id: GameId;
   shortTitle: string;
   title: string;
   subtitle: string;
   howToPlay: string;
+  scoring: string;
   accentBg: string;
   accentBorder: string;
   accentText: string;
@@ -51,7 +64,9 @@ const GAMES_META: GameMeta[] = [
     title: 'Vama Cuvintelor: „Pașaportul, vă rog!”',
     subtitle: 'Grănicerul etimologic la porțile limbii române',
     howToPlay:
-      'Îți apar pe rând 12 cuvinte din aplicație (bază extinsă, mereu alte cuvinte!). Apasă ștampila potrivită — Substrat (dac), Strat (latin) sau Adstrat (slav) — înainte să pierzi cele 3 vieți. După feedback, următorul cuvânt intră automat! Seriile corecte aduc bonus.',
+      'Îți apar pe rând 12 cuvinte din aplicație (bază extinsă, mereu alte cuvinte!). Apasă ștampila potrivită — Substrat (dac), Strat (latin) sau Adstrat (slav) — înainte să pierzi cele 3 vieți. După feedback poți accesa linkul spre pasajul care atestă răspunsul corect, iar următorul cuvânt intră automat.',
+    scoring:
+      '+10 puncte pentru un răspuns corect și +15 puncte (+5 bonus) pentru fiecare răspuns corect consecutiv (serie ×2, ×3…). Răspunsul greșit aduce 0 puncte, scade o viață și resetează seria (nu există punctaj parțial). Recordul personal se salvează.',
     accentBg: 'bg-[#FBF2F3] dark:bg-[#2F1B1F]',
     accentBorder: 'border-[#E0B8BF] dark:border-[#6B333D]',
     accentText: 'text-[#8B2635] dark:text-[#F4A7B2]',
@@ -65,6 +80,8 @@ const GAMES_META: GameMeta[] = [
     subtitle: 'Spargem codul literelor slavone și chirilice',
     howToPlay:
       'Vei primi un cuvânt vechi scris cu litere chirilice (precum С, Х, Щ, Ѱ, Ъ, Ꙋ, Ѫ). Alege piesele latine de jos în ordinea corectă pentru a umple căsuțele. Ai buton de indiciu și butonul „Spionaj” cu tabelul alfabetului; după ce descifrezi corect, treci automat la cuvântul următor.',
+    scoring:
+      '+20 de puncte pentru un cuvânt descifrat fără ajutor; dacă folosești „Indiciu” sau „Spionaj: tabel”, primești punctaj parțial: +10 puncte (maxim 120 p pe set). Încercările greșite nu se penalizează, iar recordul se salvează.',
     accentBg: 'bg-[#EAF4F5] dark:bg-[#17292B]',
     accentBorder: 'border-[#B3D2D6] dark:border-[#2E595F]',
     accentText: 'text-[#1F5C63] dark:text-[#7CC4CB]',
@@ -78,6 +95,8 @@ const GAMES_META: GameMeta[] = [
     subtitle: 'Un ucenic distrat a amestecat secolele',
     howToPlay:
       'Primești 5 evenimente din istoria limbii române, fără ani (din 18 evenimente mereu recombinate). Așază-le în ordine cronologică (de la cel mai vechi sus la cel mai nou jos) folosind săgețile ↑/↓ sau apăsând pe două cartonașe pentru a le schimba locul. Apoi apasă „Verifică cronologia!”.',
+    scoring:
+      '5/5 din prima încercare aduce 100 de puncte. Fiecare verificare suplimentară nereușită scade 15 puncte (minim 20 p dacă rezolvi singur). Dacă folosești „Arată răspunsul”, primești punctaj parțial: +15 puncte pentru fiecare eveniment deja așezat corect la ultima verificare. Recordul se salvează.',
     accentBg: 'bg-[#FBF3E2] dark:bg-[#2B2317]',
     accentBorder: 'border-[#DFC088] dark:border-[#6A5127]',
     accentText: 'text-[#7A510D] dark:text-[#F0CF8E]',
@@ -91,6 +110,8 @@ const GAMES_META: GameMeta[] = [
     subtitle: 'Potrivește citate, teorii și cuvinte din Dicționar',
     howToPlay:
       'Alege unul dintre cele 3 seturi tematice regenerabile. Apasă pe un cartonaș din coloana din stânga, apoi pe perechea lui din dreapta. Potrivirile corecte rămân blocate pe verde până când rezolvi toate cele 6 perechi.',
+    scoring:
+      '+20 de puncte pentru fiecare pereche potrivită corect (maxim 120 p pe set). Fiecare împerechere greșită scade 5 puncte (scorul nu coboară sub 0). Nu există punctaj parțial pe pereche, iar recordul personal se salvează.',
     accentBg: 'bg-[#EEF6F0] dark:bg-[#16291D]',
     accentBorder: 'border-[#B4D8BF] dark:border-[#2E5D3D]',
     accentText: 'text-[#1D5E36] dark:text-[#7CE0A0]',
@@ -132,6 +153,9 @@ function drawNonRepeating<T>(
 }
 
 const VAMA_BEST_KEY = 'olr-joc-vama-best';
+const CORESI_BEST_KEY = 'olr-joc-coresi-best';
+const TIMP_BEST_KEY = 'olr-joc-timp-best';
+const GURA_BEST_KEY = 'olr-joc-gura-best';
 
 function getSavedBest(key: string): number {
   try {
@@ -154,7 +178,7 @@ function saveBest(key: string, score: number) {
 }
 
 /* =========================================================================
- * GAME 1: Vama Cuvintelor (auto-advance after feedback, full word bank)
+ * GAME 1: Vama Cuvintelor (uppercase big term, no „Pașaport lexical”, passage link)
  * ========================================================================= */
 function drawPassportRound(usedWords: Set<string>): WordPassportCard[] {
   const sub = drawNonRepeating(
@@ -178,7 +202,20 @@ function drawPassportRound(usedWords: Set<string>): WordPassportCard[] {
   return shuffle([...sub, ...str, ...ads]);
 }
 
-const VamaCuvintelorGame: React.FC = () => {
+function getSectionLabelForOrigin(origin: StratumOrigin): string {
+  if (origin === 'substrat') return 'Substratul traco-dac';
+  if (origin === 'strat') return 'Stratul latin';
+  return 'Adstratul slav';
+}
+
+function getMatchTermForWord(word: string): string {
+  const stripped = word.replace(/^a\s+(se\s+)?/i, '').trim();
+  return stripped || word;
+}
+
+const VamaCuvintelorGame: React.FC<{
+  onJumpToPassage?: GamesPanelProps['onJumpToPassage'];
+}> = ({ onJumpToPassage }) => {
   const usedWordsRef = useRef<Set<string>>(new Set());
   const advanceTimerRef = useRef<number | null>(null);
   const [deck, setDeck] = useState<WordPassportCard[]>(() =>
@@ -222,6 +259,17 @@ const VamaCuvintelorGame: React.FC = () => {
     setFeedback(null);
   };
 
+  const scheduleAutoAdvance = (
+    nextLives: number,
+    nextIndex: number,
+    delayMs: number
+  ) => {
+    clearTimer();
+    advanceTimerRef.current = window.setTimeout(() => {
+      commitAdvance(nextLives, nextIndex);
+    }, delayMs);
+  };
+
   const restart = () => {
     clearTimer();
     setDeck(drawPassportRound(usedWordsRef.current));
@@ -261,12 +309,8 @@ const VamaCuvintelorGame: React.FC = () => {
       nextIndex,
     });
 
-    // Advance automatically after brief readable feedback (no „Următorul” button)
-    const delayMs = isCorrect ? 1300 : 2200;
-    clearTimer();
-    advanceTimerRef.current = window.setTimeout(() => {
-      commitAdvance(nextLives, nextIndex);
-    }, delayMs);
+    // generous enough to read & hover/click the verifying passage link (pauses on hover)
+    scheduleAutoAdvance(nextLives, nextIndex, isCorrect ? 2800 : 3800);
   };
 
   const originButtons: Array<{
@@ -351,13 +395,10 @@ const VamaCuvintelorGame: React.FC = () => {
         </div>
       </div>
 
-      {/* Passport Card */}
-      <div className="box-text p-6 sm:p-8 rounded-xl bg-white dark:bg-[#191614] border-2 border-dashed border-[#B07D2B]/60 dark:border-[#6A5127] text-center space-y-2">
-        <p className="no-indent text-center uppercase tracking-widest text-stone-500 dark:text-[#9E9588] font-semibold">
-          Pașaport lexical
-        </p>
-        <div className="text-3xl sm:text-4xl font-bold tracking-tight text-stone-900 dark:text-[#FFFAF2] py-2">
-          {current?.word}
+      {/* Term Card (large uppercase Romanian word, no „Pașaport lexical”) */}
+      <div className="box-text p-6 sm:p-9 rounded-xl bg-white dark:bg-[#191614] border-2 border-dashed border-[#B07D2B]/60 dark:border-[#6A5127] text-center space-y-2.5">
+        <div className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-wide text-stone-900 dark:text-[#FFFAF2] py-2 uppercase">
+          {current?.word.toLocaleUpperCase('ro-RO')}
         </div>
         <p className="no-indent text-center text-stone-600 dark:text-[#B8B0A4]">
           Ce ștampilă pui pe acest cuvânt?
@@ -397,33 +438,58 @@ const VamaCuvintelorGame: React.FC = () => {
         })}
       </div>
 
-      {/* Auto-advancing Feedback Banner (click to skip wait instantly) */}
+      {/* Feedback Banner (auto-advances, pauses on hover, links to verifying passage) */}
       {feedback && (
         <div
           role="status"
+          onMouseEnter={clearTimer}
+          onMouseLeave={() =>
+            scheduleAutoAdvance(feedback.nextLives, feedback.nextIndex, 1600)
+          }
           onClick={() => commitAdvance(feedback.nextLives, feedback.nextIndex)}
-          className={`box-text p-4 rounded-lg border flex items-start gap-2.5 cursor-pointer ${
+          className={`box-text p-4 rounded-lg border flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 cursor-pointer ${
             feedback.correct
               ? 'bg-[#E1F3E7] dark:bg-[#163321] border-[#2B8A4B] dark:border-[#3FA665]'
               : 'bg-[#FCE8E8] dark:bg-[#3A191A] border-[#C43C3C] dark:border-[#D96565]'
           }`}
         >
-          {feedback.correct ? (
-            <CheckCircle2 className="w-5 h-5 text-[#195E33] dark:text-[#6EE79E] shrink-0 mt-0.5" />
-          ) : (
-            <XCircle className="w-5 h-5 text-[#9E1C1C] dark:text-[#F28B8B] shrink-0 mt-0.5" />
+          <div className="flex items-start gap-2.5">
+            {feedback.correct ? (
+              <CheckCircle2 className="w-5 h-5 text-[#195E33] dark:text-[#6EE79E] shrink-0 mt-0.5" />
+            ) : (
+              <XCircle className="w-5 h-5 text-[#9E1C1C] dark:text-[#F28B8B] shrink-0 mt-0.5" />
+            )}
+            <p className="no-indent text-stone-900 dark:text-[#F5F1EA]">
+              <strong>
+                {feedback.correct
+                  ? streak >= 2
+                    ? 'Aprobat! Serie fierbinte (+15 p).'
+                    : 'Aprobat! (+10 p).'
+                  : 'Ups, a trecut granița greșită!'}
+              </strong>{' '}
+              „{feedback.card.word}” provine din <strong>{feedback.card.label}</strong>.{' '}
+              {feedback.card.clue}
+            </p>
+          </div>
+
+          {onJumpToPassage && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                clearTimer();
+                onJumpToPassage(
+                  'sec-straturi',
+                  feedback.card.origin,
+                  getMatchTermForWord(feedback.card.word)
+                );
+              }}
+              className="nav-section-btn inline-flex items-center gap-1 px-3 py-1.5 text-[13px] font-semibold rounded-md border border-[#1F5C63]/40 bg-white/90 dark:bg-[#1C1917] text-[#1F5C63] dark:text-[#7CC4CB] hover:bg-white hover:border-[#1F5C63] whitespace-nowrap shrink-0 self-start sm:self-center cursor-pointer"
+            >
+              Vezi: {getSectionLabelForOrigin(feedback.card.origin)}
+              <ArrowRight className="w-3.5 h-3.5" />
+            </button>
           )}
-          <p className="no-indent text-stone-900 dark:text-[#F5F1EA]">
-            <strong>
-              {feedback.correct
-                ? streak >= 2
-                  ? 'Aprobat! Serie fierbinte (+15 p).'
-                  : 'Aprobat! (+10 p).'
-                : 'Ups, a trecut granița greșită!'}
-            </strong>{' '}
-            „{feedback.card.word}” provine din <strong>{feedback.card.label}</strong>.{' '}
-            {feedback.card.clue}
-          </p>
         </div>
       )}
     </div>
@@ -486,6 +552,7 @@ const CoresiCipherGame: React.FC = () => {
   const [solved, setSolved] = useState(false);
   const [checkedWrong, setCheckedWrong] = useState<boolean[]>([]);
   const [score, setScore] = useState(0);
+  const [best, setBest] = useState<number>(() => getSavedBest(CORESI_BEST_KEY));
   const [finished, setFinished] = useState(false);
 
   const current = challenges[roundIdx];
@@ -553,7 +620,10 @@ const CoresiCipherGame: React.FC = () => {
       if (wrongFlags.every((w) => !w)) {
         setSolved(true);
         const bonus = showHint || showTable ? 10 : 20;
-        setScore((prev) => prev + bonus);
+        const nextScore = score + bonus;
+        setScore(nextScore);
+        saveBest(CORESI_BEST_KEY, nextScore);
+        setBest((prev) => Math.max(prev, nextScore));
         clearTimer();
         advanceTimerRef.current = window.setTimeout(() => {
           if (roundIdx + 1 >= challenges.length) {
@@ -588,7 +658,8 @@ const CoresiCipherGame: React.FC = () => {
         </h3>
         <p className="no-indent text-center text-stone-700 dark:text-[#D4CCC0] tabular-nums">
           Ai descifrat toate cele {challenges.length} cuvinte chirilice · Scor:{' '}
-          <strong>{score} puncte</strong>
+          <strong>{score} / {challenges.length * 20} p</strong> · Record:{' '}
+          <strong>{best} p</strong>
         </p>
         <button
           type="button"
@@ -766,13 +837,18 @@ const TimeMachineGame: React.FC = () => {
   const [checked, setChecked] = useState(false);
   const [revealed, setRevealed] = useState(false);
   const [attempts, setAttempts] = useState(0);
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState<number>(() => getSavedBest(TIMP_BEST_KEY));
 
   const sortedReference = useMemo(
     () => [...items].sort((a, b) => a.orderKey - b.orderKey),
     [items]
   );
 
-  const allCorrect = items.every((ev, idx) => ev.id === sortedReference[idx].id);
+  const exactMatchesCount = items.filter(
+    (ev, idx) => ev.id === sortedReference[idx].id
+  ).length;
+  const allCorrect = exactMatchesCount === items.length;
 
   const swapPositions = (a: number, b: number) => {
     if (a === b || b < 0 || b >= items.length) return;
@@ -797,12 +873,29 @@ const TimeMachineGame: React.FC = () => {
   };
 
   const handleCheck = () => {
+    const nextAttempts = attempts + 1;
     setChecked(true);
     setSelectedIdx(null);
-    setAttempts((n) => n + 1);
+    setAttempts(nextAttempts);
+
+    if (allCorrect) {
+      const finalScore = Math.max(20, 100 - (nextAttempts - 1) * 15);
+      setScore(finalScore);
+      saveBest(TIMP_BEST_KEY, finalScore);
+      setBest((prev) => Math.max(prev, finalScore));
+    } else {
+      // Partial progress score for events already placed correctly
+      setScore(exactMatchesCount * 15);
+    }
   };
 
   const handleRevealSolution = () => {
+    const partial = checked ? exactMatchesCount * 15 : 0;
+    setScore(partial);
+    if (partial > 0) {
+      saveBest(TIMP_BEST_KEY, partial);
+      setBest((prev) => Math.max(prev, partial));
+    }
     setItems(sortedReference);
     setChecked(true);
     setRevealed(true);
@@ -815,6 +908,7 @@ const TimeMachineGame: React.FC = () => {
     setChecked(false);
     setRevealed(false);
     setAttempts(0);
+    setScore(0);
   };
 
   return (
@@ -823,9 +917,11 @@ const TimeMachineGame: React.FC = () => {
         <span className="font-semibold text-stone-800 dark:text-[#EDE7DC]">
           De la cel mai vechi (1) la cel mai nou (5)
         </span>
-        <span className="tabular-nums text-[#7A510D] dark:text-[#F0CF8E] font-semibold">
-          Încercări: {attempts}
-        </span>
+        <div className="flex flex-wrap items-center gap-3 tabular-nums font-semibold text-[#7A510D] dark:text-[#F0CF8E]">
+          <span>Încercări: {attempts}</span>
+          <span>Scor: {score} / 100</span>
+          {best > 0 && <span className="opacity-85">Record: {best}</span>}
+        </div>
       </div>
 
       <div className="space-y-2.5">
@@ -920,12 +1016,12 @@ const TimeMachineGame: React.FC = () => {
 
       {checked && allCorrect && (
         <div className="box-text p-4 rounded-lg bg-[#E1F3E7] dark:bg-[#163321] border border-[#2B8A4B] dark:border-[#3FA665] text-center">
-          <p className="no-indent text-center font-semibold text-[#144B27] dark:text-[#9CF2BA]">
+          <p className="no-indent text-center font-semibold text-[#144B27] dark:text-[#9CF2BA] tabular-nums">
             {revealed
-              ? 'Iată ordinea corectă a evenimentelor! Încearcă un set nou.'
+              ? `Ordinea corectă afișată · Punctaj parțial obținut: ${score} / 100 p · Record: ${best} p.`
               : `Mașina timpului toarce perfect! 5/5 în ${attempts} ${
                   attempts === 1 ? 'încercare' : 'încercări'
-                }.`}
+                } · Scor: ${score} / 100 p · Record: ${best} p.`}
           </p>
         </div>
       )}
@@ -986,6 +1082,8 @@ const GuraTarguluiGame: React.FC = () => {
   const [matchedIds, setMatchedIds] = useState<string[]>([]);
   const [wrongMsg, setWrongMsg] = useState<string | null>(null);
   const [mistakes, setMistakes] = useState(0);
+  const [score, setScore] = useState(0);
+  const [best, setBest] = useState<number>(() => getSavedBest(GURA_BEST_KEY));
 
   const deckMeta = MATCHING_DECKS.find((d) => d.id === deckId) ?? MATCHING_DECKS[0];
   const allMatched = matchedIds.length === pairs.length && pairs.length > 0;
@@ -1000,6 +1098,7 @@ const GuraTarguluiGame: React.FC = () => {
     setMatchedIds([]);
     setWrongMsg(null);
     setMistakes(0);
+    setScore(0);
   };
 
   const handleRightClick = (rightId: string) => {
@@ -1009,12 +1108,20 @@ const GuraTarguluiGame: React.FC = () => {
       return;
     }
     if (selectedLeft === rightId) {
-      setMatchedIds((prev) => [...prev, rightId]);
+      const nextMatched = [...matchedIds, rightId];
+      const nextScore = score + 20;
+      setMatchedIds(nextMatched);
+      setScore(nextScore);
       setSelectedLeft(null);
       setWrongMsg(null);
+      if (nextMatched.length === pairs.length) {
+        saveBest(GURA_BEST_KEY, nextScore);
+        setBest((prev) => Math.max(prev, nextScore));
+      }
     } else {
       setMistakes((m) => m + 1);
-      setWrongMsg('Nu se potrivesc — mai încearcă, nu se supără nimeni!');
+      setScore((prev) => Math.max(0, prev - 5));
+      setWrongMsg('Nu se potrivesc (−5 p) — mai încearcă, nu se supără nimeni!');
       setSelectedLeft(null);
     }
   };
@@ -1048,11 +1155,13 @@ const GuraTarguluiGame: React.FC = () => {
 
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-200 dark:border-[#38322D] text-sm">
         <span className="font-semibold text-[#1D5E36] dark:text-[#7CE0A0] tabular-nums">
-          Perechi potrivite: {matchedIds.length} / {pairs.length}
+          Perechi: {matchedIds.length} / {pairs.length}
         </span>
-        <span className="tabular-nums font-semibold text-stone-700 dark:text-[#D4CCC0]">
-          Greșeli: {mistakes}
-        </span>
+        <div className="flex flex-wrap items-center gap-3 tabular-nums font-semibold text-stone-700 dark:text-[#D4CCC0]">
+          <span>Greșeli: {mistakes}</span>
+          <span className="text-[#1D5E36] dark:text-[#7CE0A0]">Scor: {score} / {pairs.length * 20}</span>
+          {best > 0 && <span className="opacity-85">Record: {best}</span>}
+        </div>
       </div>
 
       {wrongMsg && !allMatched && (
@@ -1073,8 +1182,9 @@ const GuraTarguluiGame: React.FC = () => {
             Toate cele {pairs.length} perechi găsite cu{' '}
             <strong>
               {mistakes} {mistakes === 1 ? 'greșeală' : 'greșeli'}
-            </strong>
-            .
+            </strong>{' '}
+            · Scor: <strong>{score} / {pairs.length * 20} p</strong> · Record:{' '}
+            <strong>{best} p</strong>.
           </p>
           <button
             type="button"
@@ -1153,23 +1263,18 @@ const GuraTarguluiGame: React.FC = () => {
 /* =========================================================================
  * MAIN HUB: GamesPanel
  * ========================================================================= */
-export const GamesPanel: React.FC = () => {
+export const GamesPanel: React.FC<GamesPanelProps> = ({ onJumpToPassage }) => {
   const [activeGameId, setActiveGameId] = useState<GameId | null>(null);
-  const [showInstructions, setShowInstructions] = useState(false);
+  const [gameStarted, setGameStarted] = useState(false);
 
   const activeMeta = GAMES_META.find((g) => g.id === activeGameId) ?? null;
   const otherGames = activeMeta
     ? GAMES_META.filter((g) => g.id !== activeMeta.id)
     : [];
 
-  const handleOpenFromHub = (id: GameId) => {
+  const handleOpenGame = (id: GameId) => {
     setActiveGameId(id);
-    setShowInstructions(true);
-  };
-
-  const handleSwitchGame = (id: GameId) => {
-    setActiveGameId(id);
-    setShowInstructions(false);
+    setGameStarted(false);
   };
 
   return (
@@ -1220,7 +1325,7 @@ export const GamesPanel: React.FC = () => {
                 <div className="flex justify-center pt-1">
                   <button
                     type="button"
-                    onClick={() => handleOpenFromHub(game.id)}
+                    onClick={() => handleOpenGame(game.id)}
                     className={`nav-section-btn inline-flex items-center gap-1.5 px-5 py-2 text-[13px] sm:text-sm font-semibold rounded-lg text-white transition-colors cursor-pointer touch-manipulation ${game.buttonBg}`}
                   >
                     <Sparkles className="w-3.5 h-3.5" />
@@ -1233,43 +1338,68 @@ export const GamesPanel: React.FC = () => {
         </div>
       ) : (
         <div className="mt-5 space-y-5">
-          {/* Compact bar with the OTHER 3 games + Începe (no „Înapoi la...” button) */}
-          <div className="flex flex-wrap items-center justify-center gap-1.5">
+          {/* Compact bar with the OTHER 3 games — each shows its name + „Începe” */}
+          <div className="flex flex-wrap items-center justify-center gap-2">
             {otherGames.map((g) => (
               <button
                 key={g.id}
                 type="button"
-                onClick={() => handleSwitchGame(g.id)}
-                className="nav-section-btn px-3 py-1.5 text-[12.5px] sm:text-[13px] font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#24201D] text-stone-800 dark:text-[#EDE7DC] hover:border-[#8B2635] dark:hover:border-[#D97A88] transition-colors cursor-pointer touch-manipulation"
+                onClick={() => handleOpenGame(g.id)}
+                className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[12.5px] sm:text-[13px] font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#24201D] text-stone-800 dark:text-[#EDE7DC] hover:border-[#8B2635] dark:hover:border-[#D97A88] transition-colors cursor-pointer touch-manipulation"
               >
-                {g.shortTitle}
+                <span>{g.shortTitle}</span>
+                <span className={`px-1.5 py-0.5 rounded text-[11px] font-semibold text-white ${g.buttonBg}`}>
+                  Începe
+                </span>
               </button>
             ))}
-            <button
-              type="button"
-              onClick={() => setShowInstructions((prev) => !prev)}
-              aria-pressed={showInstructions}
-              className={`nav-section-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[12.5px] sm:text-[13px] font-semibold rounded-lg text-white transition-colors cursor-pointer touch-manipulation ${activeMeta.buttonBg}`}
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              Începe
-            </button>
           </div>
 
-          {showInstructions && (
-            <div
-              className={`box-text p-3.5 sm:p-4 rounded-lg border ${activeMeta.accentBg} ${activeMeta.accentBorder}`}
-            >
-              <p className="no-indent text-stone-900 dark:text-[#F5F1EA]">
-                <strong>Cum se joacă:</strong> {activeMeta.howToPlay}
-              </p>
+          {/* Always show clear instructions when opening or switching to any game, with its „Începe” button right below */}
+          {!gameStarted ? (
+            <div className="space-y-4">
+              <div
+                className={`box-text p-4 sm:p-5 rounded-xl border space-y-2 ${activeMeta.accentBg} ${activeMeta.accentBorder}`}
+              >
+                <p className="no-indent text-stone-900 dark:text-[#F5F1EA] leading-relaxed">
+                  <strong>Cum se joacă:</strong> {activeMeta.howToPlay}
+                </p>
+                <p className="no-indent text-stone-900 dark:text-[#F5F1EA] leading-relaxed pt-2 border-t border-black/10 dark:border-white/10">
+                  <strong>Punctaj:</strong> {activeMeta.scoring}
+                </p>
+              </div>
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setGameStarted(true)}
+                  className={`nav-section-btn inline-flex items-center gap-1.5 px-6 py-2.5 text-sm font-semibold rounded-lg text-white transition-colors cursor-pointer touch-manipulation ${activeMeta.buttonBg}`}
+                >
+                  <Sparkles className="w-4 h-4" />
+                  Începe
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                onClick={() => setGameStarted(false)}
+                className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1 text-[12.5px] font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#24201D] text-stone-700 dark:text-[#EDE7DC] hover:border-[#8B2635] transition-colors cursor-pointer"
+              >
+                <HelpCircle className="w-3.5 h-3.5" />
+                Cum se joacă
+              </button>
             </div>
           )}
 
-          {activeMeta.id === 'vama' && <VamaCuvintelorGame />}
-          {activeMeta.id === 'coresi' && <CoresiCipherGame />}
-          {activeMeta.id === 'timp' && <TimeMachineGame />}
-          {activeMeta.id === 'gura' && <GuraTarguluiGame />}
+          <div key={activeMeta.id} className={gameStarted ? 'block' : 'hidden'}>
+            {activeMeta.id === 'vama' && (
+              <VamaCuvintelorGame onJumpToPassage={onJumpToPassage} />
+            )}
+            {activeMeta.id === 'coresi' && <CoresiCipherGame />}
+            {activeMeta.id === 'timp' && <TimeMachineGame />}
+            {activeMeta.id === 'gura' && <GuraTarguluiGame />}
+          </div>
         </div>
       )}
     </article>

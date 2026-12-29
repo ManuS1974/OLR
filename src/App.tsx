@@ -335,6 +335,25 @@ export default function App() {
     });
   };
 
+  const handleJumpToPassage = (
+    targetSection: SectionId,
+    subAnchor: string | undefined,
+    matchText: string
+  ) => {
+    pendingDictJumpRef.current = {
+      term: matchText,
+      definition: '',
+      targetSection,
+      subAnchor,
+      matchText,
+    };
+    setSearchQuery('');
+    setDictHighlight(matchText);
+    handleSelectSection(targetSection, {
+      keepDictHighlight: true,
+    });
+  };
+
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (q.length < 2) return null;
@@ -668,7 +687,7 @@ export default function App() {
                 }
               />
             ) : activeSection === 'sec-joaca' ? (
-              <GamesPanel />
+              <GamesPanel onJumpToPassage={handleJumpToPassage} />
             ) : (
               renderSectionById(
                 activeSection,
