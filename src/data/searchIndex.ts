@@ -5,6 +5,7 @@ import {
   LATINA_BAZA_WORDS,
   DOAR_ROMANA_WORDS,
   SLAVA_WORDS,
+  DICTIONARY_ENTRIES,
 } from './romanianHistoryData';
 
 export interface SearchDocument {
@@ -115,5 +116,10 @@ export const SEARCH_DOCUMENTS: SearchDocument[] = [
       'Az Buche Vede Glagol Dobro Est Jivete Dzelo Zemle Ije Caco Liude Mislete Naș On Pocoi Rîți Slovo Tverdo Uc Fîrtă Her Omega Țî Cerv Gea Șa Ștea Ier mare ă Ier mic Iati ea Iu Ia Ius mic Ius mare În Ꙟ Csi Psi Fita Ijița.',
       'echivalențe citire latină clasică C citit k V citit u I citit i AE OE QU GU.',
     ].join(' '),
+  },
+  {
+    id: 'sec-dictionar',
+    title: 'Dicționar',
+    body: DICTIONARY_ENTRIES.map((e) => `${e.term}: ${e.definition}`).join(' '),
   },
 ];

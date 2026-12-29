@@ -39,7 +39,6 @@ interface AccessGateProps {
   onToggleDark: () => void;
   onToggleProjection: () => void;
   onUnlock: () => void;
-  editorAction?: React.ReactNode;
 }
 
 export const AccessGate: React.FC<AccessGateProps> = ({
@@ -48,7 +47,6 @@ export const AccessGate: React.FC<AccessGateProps> = ({
   onToggleDark,
   onToggleProjection,
   onUnlock,
-  editorAction,
 }) => {
   const [code, setCode] = useState('');
   const [showCode, setShowCode] = useState(false);
@@ -95,44 +93,54 @@ export const AccessGate: React.FC<AccessGateProps> = ({
   return (
     <div className="no-print min-h-screen flex flex-col bg-[#FBF9F5] dark:bg-[#12100E] text-stone-900 dark:text-[#F3EFE7] overflow-x-hidden transition-colors">
       {/* Top bar with icon-only projection & theme toggles */}
-      <div className="app-container w-full max-w-5xl mx-auto px-4 sm:px-6 pt-5 flex items-center justify-end gap-2">
-        {editorAction}
+      <div className="app-container w-full max-w-5xl mx-auto px-4 sm:px-6 pt-4 flex items-center justify-end gap-1.5">
         <button
           type="button"
           onClick={onToggleProjection}
           aria-pressed={isProjection}
-          aria-label={
+          aria-label={isProjection ? 'Revino la dimensiunea normală' : 'Mod proiecție'}
+          title={isProjection ? 'Revino la dimensiunea normală' : 'Mod proiecție'}
+          className={`h-8 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${
             isProjection
-              ? 'Dezactivează modul proiecție (ecran mare / distanță)'
-              : 'Activează modul proiecție (ecran mare / distanță)'
-          }
-          title={
-            isProjection
-              ? 'Dezactivează modul proiecție (ecran mare)'
-              : 'Mod proiecție (ecran mare / distanță)'
-          }
-          className={`min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${
-            isProjection
-              ? 'bg-[#B07D2B] border-[#B07D2B] text-white'
-              : 'border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#1C1917] text-stone-800 dark:text-[#F3EFE7] hover:border-[#8B2635] dark:hover:border-[#D97A88]'
+              ? 'px-2.5 text-xs font-semibold bg-[#B07D2B] border-[#B07D2B] text-white'
+              : 'w-8 border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#1C1917] text-stone-800 dark:text-[#F3EFE7] hover:border-[#8B2635] dark:hover:border-[#D97A88]'
           }`}
         >
-          <Presentation className="w-4 h-4" aria-hidden="true" />
+          {isProjection ? (
+            <span>Esc</span>
+          ) : (
+            <Presentation className="w-4 h-4" aria-hidden="true" />
+          )}
         </button>
 
         <button
           type="button"
           onClick={onToggleDark}
           aria-pressed={isDark}
-          aria-label={isDark ? 'Mod luminos' : 'Mod nocturn'}
+          aria-label={isDark ? 'Comută la modul luminos' : 'Comută la modul nocturn'}
           title={isDark ? 'Mod luminos' : 'Mod nocturn'}
-          className="min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#1C1917] text-stone-800 dark:text-[#F3EFE7] hover:border-[#8B2635] dark:hover:border-[#D97A88] transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+          className="h-8 p-0.5 inline-flex items-center gap-0.5 rounded-full border border-stone-300 dark:border-[#4A423B] bg-stone-200/70 dark:bg-[#24201D] hover:border-[#8B2635] dark:hover:border-[#D97A88] transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
         >
-          {isDark ? (
-            <Sun className="w-4 h-4 text-[#F3CF8A]" aria-hidden="true" />
-          ) : (
-            <Moon className="w-4 h-4 text-[#681925]" aria-hidden="true" />
-          )}
+          <span
+            className={`w-6.5 h-6.5 inline-flex items-center justify-center rounded-full transition-colors ${
+              !isDark
+                ? 'bg-white text-[#9B6B1E] shadow-xs'
+                : 'text-[#9A9185]'
+            }`}
+            aria-hidden="true"
+          >
+            <Sun className="w-3.5 h-3.5" />
+          </span>
+          <span
+            className={`w-6.5 h-6.5 inline-flex items-center justify-center rounded-full transition-colors ${
+              isDark
+                ? 'bg-[#141210] text-[#F3CF8A] border border-[#6A5127] shadow-xs'
+                : 'text-stone-500'
+            }`}
+            aria-hidden="true"
+          >
+            <Moon className="w-3.5 h-3.5" />
+          </span>
         </button>
       </div>
 
@@ -204,10 +212,10 @@ export const AccessGate: React.FC<AccessGateProps> = ({
             <button
               type="submit"
               disabled={isChecking}
-              className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8E2B3A] disabled:opacity-60 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+              className="w-full min-h-[40px] inline-flex items-center justify-center gap-1.5 px-4 py-2 text-xs sm:text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8E2B3A] disabled:opacity-60 transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
             >
               {isChecking ? 'Se verifică...' : 'Intră în aplicație'}
-              {!isChecking && <ArrowRight className="w-4 h-4" aria-hidden="true" />}
+              {!isChecking && <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />}
             </button>
 
             <p className="text-xs text-center text-stone-500 dark:text-[#9E9588] pt-1">

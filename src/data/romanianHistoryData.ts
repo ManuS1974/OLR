@@ -8,7 +8,8 @@ export type SectionId =
   | 'sec-alfabete'
   | 'sec-quiz'
   | 'sec-test-grila'
-  | 'sec-all';
+  | 'sec-dictionar'
+  | 'sec-joaca';
 
 export type CanvasMode = 'map' | 'strata' | 'timeline';
 
@@ -77,14 +78,23 @@ export const NAV_ITEMS: NavItem[] = [
     canvasMode: 'timeline',
     isUtility: true,
   },
-  {
-    id: 'sec-all',
-    shortLabel: 'Recapitulare',
-    fullTitle: 'Recapitulare integrală',
-    canvasMode: 'timeline',
-    isUtility: true,
-  },
 ];
+
+export const DICTIONAR_NAV_ITEM: NavItem = {
+  id: 'sec-dictionar',
+  shortLabel: 'Dicționar',
+  fullTitle: 'Dicționar',
+  canvasMode: 'timeline',
+  isUtility: true,
+};
+
+export const JOACA_NAV_ITEM: NavItem = {
+  id: 'sec-joaca',
+  shortLabel: 'Joacă',
+  fullTitle: 'Joacă',
+  canvasMode: 'timeline',
+  isUtility: true,
+};
 
 export interface QuizQuestion {
   id: number;
@@ -891,3 +901,114 @@ export const LATIN_READING_NOTES: LatinReadingNote[] = [
     example: 'pământ, țară, școală, înțelegere',
   },
 ];
+
+export interface DictionaryEntry {
+  term: string;
+  definition: string;
+  targetSection: SectionId;
+  subAnchor?: string;
+  matchText: string;
+}
+
+const RAW_DICTIONARY_ENTRIES: DictionaryEntry[] = [
+  { term: 'adițiune', definition: 'procedeu de formare a numeralelor compuse prin adăugarea unităților la zece (ex.: unsprezece, doisprezece), atribuit substratului.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'adițiune' },
+  { term: 'adstrat', definition: 'totalitatea influențelor lingvistice exercitate asupra unei limbi deja constituite, prin contact și bilingvism (în cazul românei, mai întâi influența slavă).', targetSection: 'sec-straturi', subAnchor: 'adstrat', matchText: 'Adstratul' },
+  { term: 'africată', definition: 'consoană articulată prin combinarea unei ocluzii cu o fricațiune (ex.: sunetele [ț], [č] din „ce/ci” și [ǧ] din „ge/gi”).', targetSection: 'sec-alfabete', matchText: 'africata' },
+  { term: 'alfabet de tranziție', definition: 'sistem grafic intermediar folosit în secolul al XIX-lea, care îmbina treptat litere chirilice cu litere latine înainte de adoptarea oficială a alfabetului latin.', targetSection: 'sec-alfabete', matchText: 'tranziție' },
+  { term: 'aniarsexe', definition: 'termen dacic pentru o plantă medicinală („iarbă săracă”), păstrat în tratatele antice de botanică.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'aniarsexe' },
+  { term: 'argea', definition: 'încăpere subterană sau construcție rudimentară cu acoperișul lipit de pământ, folosită odinioară și pentru țesut; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'argea' },
+  { term: 'arhaism', definition: 'cuvânt, formă gramaticală sau sens ieșit din uzul curent al limbii (ex.: „ferice”, „județ” cu sensul de judecată).', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'arhaice' },
+  { term: 'arheologie', definition: 'știință istorică ce studiază trecutul oamenilor pe baza urmelor materiale descoperite în pământ (ceramică, monede, cimitire, așezări).', targetSection: 'sec-parasirea', matchText: 'arheologic' },
+  { term: 'a asuda', definition: 'a transpira; verb moștenit din latină numai în limba română, astăzi simțit adesea ca regional sau arhaic.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'asuda' },
+  { term: 'autohton', definition: 'băștinaș, originar chiar din teritoriul pe care îl locuiește.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'autohton' },
+  { term: 'baci', definition: 'ciobanul mai mare care conduce stâna și pregătește brânza; cuvânt moștenit din substratul traco-dac.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'baci' },
+  { term: 'bilingvism', definition: 'situație în care o comunitate vorbește concomitent două limbi aflate în contact prelungit (ex.: bilingvismul slavo-român).', targetSection: 'sec-straturi', subAnchor: 'adstrat', matchText: 'bilingvism' },
+  { term: 'bordei', definition: 'locuință țărănească săpată parțial în pământ și acoperită cu pământ, paie sau stuf.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'bordei' },
+  { term: 'botanică', definition: 'ramură a biologiei care studiază plantele; termenii dacici de plante provin din vechi tratate botanice și medicale.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'botanică' },
+  { term: 'brusture', definition: 'plantă erbacee înaltă, cu frunze foarte mari și fructe cu ghimpi; cuvânt din substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'brusture' },
+  { term: 'bunget', definition: 'pădure deasă, întunecoasă și greu de străbătut; cuvânt din substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'bunget' },
+  { term: 'cancelarie', definition: 'birou domnesc sau instituție administrativă în care se redactau actele oficiale ale statului.', targetSection: 'sec-alfabete', matchText: 'cancelarie' },
+  { term: 'castiliană', definition: 'varianta istorică și literară a limbii spaniole, vorbită inițial în regiunea Castilia.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'castiliană' },
+  { term: 'cătun', definition: 'așezare rurală foarte mică, cu câteva gospodării, dependentă de un sat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'cătun' },
+  { term: 'chirilic', definition: 'alfabet creat în spațiul slav pe baza majusculelor grecești și folosit în cultura română până la mijlocul secolului al XIX-lea.', targetSection: 'sec-dialecte', matchText: 'chirilic' },
+  { term: 'ciunt', definition: 'lipsit de o parte a unui membru sau cu un fragment tăiat/rupt; adjectiv de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'ciunt' },
+  { term: 'cronicar', definition: 'cărturar din secolele XVII–XVIII care a consemnat în scris evenimentele istorice ale vremii sale în letopisețe.', targetSection: 'sec-cronicari', matchText: 'cronicar' },
+  { term: 'curpen', definition: 'tulpină lungă, subțire și flexibilă a unor plante agățătoare (precum vița-de-vie sau vița sălbatică).', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'curpen' },
+  { term: 'a curma', definition: 'a întrerupe brusc, a pune capăt unui lucru; verb atribuit substratului.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'curma' },
+  { term: 'daco-roman', definition: 'rezultat din sinteza etnică, culturală și lingvistică dintre populația autohtonă dacică și coloniștii romani.', targetSection: 'sec-teritoriu', matchText: 'daco-roman' },
+  { term: 'depreciativ', definition: 'care exprimă dispreț, o apreciere nefavorabilă sau peiorativă.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'depreciativ' },
+  { term: 'descălecat', definition: 'întemeiere legendară sau istorică a unei țări ori venirea coloniștilor pe un teritoriu (ex.: „descălecatul lui Traian”).', targetSection: 'sec-cronicari', matchText: 'descălecat' },
+  { term: 'diacon', definition: 'slujitor bisericesc de rang inferior preotului (ex.: diaconul Coresi, tipograf al primelor cărți românești).', targetSection: 'sec-dialecte', matchText: 'diacon' },
+  { term: 'diacritic', definition: 'semn grafic adăugat unei litere pentru a indica o anumită pronunție (în română: ă, â, î, ș, ț).', targetSection: 'sec-alfabete', matchText: 'diacritic' },
+  { term: 'dialect', definition: 'ramificație teritorială a aceleiași limbi, cu trăsături fonetice și lexicale proprii, dar cu aceeași structură gramaticală de bază.', targetSection: 'sec-dialecte', matchText: 'dialect' },
+  { term: 'diftong', definition: 'grup de două sunete (o vocală și o semivocală) pronunțate într-o singură silabă (ex.: „ea”, „ie”, „iu”).', targetSection: 'sec-alfabete', matchText: 'diftong' },
+  { term: 'dyn', definition: 'cuvânt dacic păstrat în tratatele antice, cu sensul de „urzică”.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'dyn' },
+  { term: 'epigrafie', definition: 'disciplină istorică ce descifrează și studiază inscripțiile săpate în piatră, metal sau ceramică.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'inscripții' },
+  { term: 'etnogeneză', definition: 'proces istoric îndelungat de formare a unui popor și a limbii sale.', targetSection: 'sec-teritoriu', matchText: 'etnogenez' },
+  { term: 'etnografic', definition: 'referitor la obiceiurile, portul, tradițiile și modul de viață al unui popor.', targetSection: 'sec-cronicari', matchText: 'etnografic' },
+  { term: 'filolog', definition: 'specialist care studiază istoria limbii, a textelor vechi și a literaturii.', targetSection: 'sec-teritoriu', matchText: 'filolog' },
+  { term: 'fonetic', definition: 'care privește sunetele vorbirii și regulile de transformare a acestora de-a lungul timpului.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'fonetic' },
+  { term: 'genealogic', definition: 'care arată originea, înrudirea și evoluția istorică (ex.: definiția genealogică a limbii române).', targetSection: 'sec-rosetti', matchText: 'genealogic' },
+  { term: 'glagolitic', definition: 'cel mai vechi alfabet slav, creat în secolul al IX-lea de frații Chiril și Metodiu.', targetSection: 'sec-alfabete', matchText: 'glagolitic' },
+  { term: 'gorun', definition: 'specie de stejar care crește în regiunile de deal și munte; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'gorun' },
+  { term: 'grafie', definition: 'modul de scriere sau sistemul de litere folosit pentru a reda sunetele unei limbi.', targetSection: 'sec-alfabete', matchText: 'grafie' },
+  { term: 'grumaz', definition: 'ceafa sau partea din față a gâtului (la om și la animale); cuvânt din substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'grumaz' },
+  { term: 'guolete', definition: 'cuvânt dacic atestat în sursele antice, desemnând ghinda.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'guolete' },
+  { term: 'idiom', definition: 'cod verbal folosit de o comunitate (termen neutru care desemnează o limbă sau un dialect).', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'idiom' },
+  { term: 'interpolator', definition: 'copist sau cărturar care introduce adăugiri proprii în textul scris de alt autor.', targetSection: 'sec-cronicari', matchText: 'interpolator' },
+  { term: 'înhumare', definition: 'înmormântare a trupului în pământ (rit funerar cercetat arheologic pentru datarea așezărilor).', targetSection: 'sec-parasirea', matchText: 'înhumate' },
+  { term: 'județ (sens arhaic)', definition: 'în limba veche, termenul însemna „judecată” sau „instanță de judecată”, nu unitate administrativă.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'județ' },
+  { term: 'latina vulgară', definition: 'latina populară, vorbită în viața de zi cu zi de cetățenii obișnuiți ai Imperiului Roman (fără sens peiorativ).', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'Latina vulgară' },
+  { term: 'letopiseț', definition: 'scriere istorică veche (cronică) în care faptele sunt așezate cronologic, pe ani.', targetSection: 'sec-cronicari', matchText: 'Letopisețul' },
+  { term: 'leurdă', definition: 'plantă erbacee de pădure, cu gust și miros de usturoi; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'leurdă' },
+  { term: 'lexic', definition: 'totalitatea cuvintelor care alcătuiesc vocabularul unei limbi.', targetSection: 'sec-dialecte', matchText: 'lexico-gramaticală' },
+  { term: 'ligatură', definition: 'semn grafic obținut prin îmbinarea a două litere alăturate (ex.: chirilicul ꙋ).', targetSection: 'sec-alfabete', matchText: 'ligatura' },
+  { term: 'limitrof', definition: 'situat în imediata vecinătate, la marginea sau la granița unui teritoriu.', targetSection: 'sec-teritoriu', matchText: 'limitrofe' },
+  { term: 'lingvist', definition: 'specialist în știința limbii (lingvistică).', targetSection: 'sec-teritoriu', matchText: 'lingvistic' },
+  { term: 'măgură', definition: 'deal sau înălțime izolată, de obicei împădurită; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'măgură' },
+  { term: 'mărturie', definition: 'dovadă documentară, scrisă sau materială care confirmă un fapt istoric.', targetSection: 'sec-parasirea', matchText: 'mărturii' },
+  { term: 'meglenoromân', definition: 'dialect al limbii române vorbit de o comunitate restrânsă din sudul Dunării (Macedonia și Bulgaria).', targetSection: 'sec-dialecte', matchText: 'meglenoromân' },
+  { term: 'multiplicare', definition: 'procedeu de formare a numeralelor zecilor prin înmulțire (ex.: „douăzeci” = două × zece).', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'multiplicare' },
+  { term: 'murg', definition: 'despre cai: de culoare brun-roșcată cu coama și coada negre; adjectiv de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'murg' },
+  { term: 'năpaste', definition: 'nenorocire, necaz mare sau ispită (formă veche întâlnită în textul lui Coresi).', targetSection: 'sec-dialecte', matchText: 'năpaste' },
+  { term: 'nazal', definition: 'sunet rostit cu rezonanță în cavitatea nazală (ex.: consoanele „m”, „n”, sau vocale în poziție nazală).', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'nazal' },
+  { term: 'neolatin', definition: 'format din limba latină populară; sinonim cu „romanic”.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'neolatin' },
+  { term: 'occitană', definition: 'limbă romanică (numită și provensală) vorbită istoric în sudul Franței și în regiuni învecinate.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'occitană' },
+  { term: 'oclusivă', definition: 'consoană produsă prin blocarea completă și eliberarea bruscă a aerului (ex.: [b], [p], [d], [t], [g], [k]).', targetSection: 'sec-alfabete', matchText: 'oclusivă' },
+  { term: 'onomastică', definition: 'ramură a lingvisticii care studiază numele proprii de persoane și de locuri.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'onomastică' },
+  { term: 'palatalizare', definition: 'înmuiere a unei consoane prin ridicarea limbii spre cerul gurii (palat).', targetSection: 'sec-alfabete', matchText: 'palatalizare' },
+  { term: 'panromanic', definition: 'cuvânt moștenit din latină care se regăsește, sub forme diferite, în toate limbile romanice.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'panromanice' },
+  { term: 'protoromână', definition: 'prima fază unitară a limbii române (numită și română comună sau străromână), constituită înainte de destrămarea dialectală.', targetSection: 'sec-dialecte', matchText: 'PROTOROMÂNĂ' },
+  { term: 'retoromană', definition: 'limbă romanică vorbită în zone alpine din Elveția și nordul Italiei (Dolomiți), foarte apropiată de latină.', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'retoromană' },
+  { term: 'romanitate', definition: 'originea romană și apartenența istorică, culturală și lingvistică la lumea latină.', targetSection: 'sec-cronicari', matchText: 'romanitate' },
+  { term: 'romanizare', definition: 'proces istoric prin care populațiile autohtone din provinciile Imperiului Roman au adoptat limba latină și civilizația romană.', targetSection: 'sec-teritoriu', matchText: 'romanizare' },
+  { term: 'sardă', definition: 'cea mai conservatoare limbă romanică, vorbită în insula Sardinia (Italia).', targetSection: 'sec-straturi', subAnchor: 'strat', matchText: 'sardă' },
+  { term: 'a scăpăra', definition: 'a scoate scântei lovind amnarul de cremene ori a fulgera scurt; verb din substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'scăpăra' },
+  { term: 'a scurma', definition: 'a scobi sau a răscoli pământul; verb de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'scurma' },
+  { term: 'searbăd', definition: 'fără gust, fad, lipsit de savoare sau de expresivitate; adjectiv de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'searbăd' },
+  { term: 'slavon', definition: 'varianta veche, bisericească și de cancelarie a limbii slave, folosită în Evul Mediu la români.', targetSection: 'sec-alfabete', matchText: 'slavon' },
+  { term: 'spânz', definition: 'plantă erbacee toxică de pădure, folosită și în medicina veche; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'spânz' },
+  { term: 'stolnic', definition: 'dregător domnesc însărcinat cu îngrijirea mesei domnești (ex.: Stolnicul Constantin Cantacuzino).', targetSection: 'sec-cronicari', matchText: 'Stolnicul' },
+  { term: 'strungă', definition: 'trecătoare îngustă între munți sau deschidere în gardul stânii pe unde trec oile la muls.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'strungă' },
+  { term: 'substrat', definition: 'limba populației autohtone peste care s-a suprapus limba cuceritorilor (pentru română, limba traco-dacilor).', targetSection: 'sec-rosetti', matchText: 'substrat' },
+  { term: 'suprastrat', definition: 'sinonim utilizat uneori pentru adstrat: influențele ulterioare exercitate asupra unei limbi de populații venite mai târziu.', targetSection: 'sec-straturi', subAnchor: 'adstrat', matchText: 'Suprastratul' },
+  { term: 'toponim', definition: 'nume propriu al unui loc, al unei ape, al unui munte sau al unei așezări.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'Toponime' },
+  { term: 'traco-dac', definition: 'referitor la substratul etnic și lingvistic al ramurii nordice a tracilor, din care descind dacii.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'traco-dac' },
+  { term: 'traco-ilir', definition: 'substrat balcanic antic înrudit cu traco-daca, aflat la baza limbii albaneze.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'traco-ilir' },
+  { term: 'uncială', definition: 'tip de scriere medievală cu litere mari, rotunjite, care a stat la baza alfabetului chirilic.', targetSection: 'sec-alfabete', matchText: 'uncial' },
+  { term: 'urdă', definition: 'brânză moale și dulceagă obținută din fierberea zerului; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'urdă' },
+  { term: 'vatră', definition: 'locul amenajat pentru foc în casă sau în gospodărie; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'vatră' },
+  { term: 'viezure', definition: 'bursuc (mamifer sălbatic omnivor); cuvânt moștenit din substratul traco-dac.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'viezure' },
+  { term: 'voievod', definition: 'conducător militar și politic medieval al unei formațiuni statale românești; cuvânt de origine slavă.', targetSection: 'sec-straturi', subAnchor: 'adstrat', matchText: 'voievod' },
+  { term: 'vrednic', definition: 'harnic, capabil, demn de laudă; cuvânt de origine slavă.', targetSection: 'sec-straturi', subAnchor: 'adstrat', matchText: 'vrednic' },
+  { term: 'zară', definition: 'lichidul rămas după baterea smântânii pentru a obține untul; cuvânt de substrat.', targetSection: 'sec-straturi', subAnchor: 'substrat', matchText: 'zară' },
+];
+
+export const DICTIONARY_ENTRIES: DictionaryEntry[] = [...RAW_DICTIONARY_ENTRIES].sort(
+  (a, b) =>
+    a.term.replace(/^a\s+/i, '').localeCompare(
+      b.term.replace(/^a\s+/i, ''),
+      'ro',
+      { sensitivity: 'base' }
+    )
+);

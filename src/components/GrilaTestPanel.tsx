@@ -14,10 +14,8 @@ import {
   getGrilaQuestionSource,
 } from '../data/grilaTestData';
 import { NAV_ITEMS, SectionId } from '../data/romanianHistoryData';
-import { SectionFooterActions } from './SectionFooterActions';
 
 interface GrilaTestPanelProps {
-  onGoHome?: () => void;
   onJumpToSection?: (sectionId: SectionId, subAnchor?: string) => void;
 }
 
@@ -83,7 +81,6 @@ export function calculateQuestionScore(
 }
 
 export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
-  onGoHome,
   onJumpToSection,
 }) => {
   const usedIdsRef = useRef<Set<number>>(new Set());
@@ -185,43 +182,47 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
       id="sec-test-grila"
       className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
     >
-      {/* Centered Title (fără bară de căutare) */}
+      {/* Centered Title with Test nou on the right of the same row */}
       <div className="pb-5 border-b border-stone-200 dark:border-[#36302B] text-center">
-        <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-          Teste
-        </h2>
-
-        {/* Caseta cu cerința */}
-        <div className="box-text mt-4 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-300 dark:border-[#4A423B] text-[15px] font-medium text-stone-900 dark:text-[#F5F1EA] text-center">
-          Bifează răsp corect (max 2) la fiecare item de mai jos
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+          <div aria-hidden="true" />
+          <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+            Teste
+          </h2>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={handleGenerateNewTest}
+              className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+            >
+              <Shuffle className="w-3.5 h-3.5" />
+              Test nou
+            </button>
+          </div>
         </div>
 
-        {/* Caseta doar cu baremul */}
-        <div className="box-text mt-3 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF3E2] dark:bg-[#2B2317] border border-[#DFC088] dark:border-[#6A5127] text-[15px] font-medium text-[#6B470C] dark:text-[#ECC781] text-center">
-          La fiecare răspuns unic: 5p, 1 răsp corect din 2 - 2,5p.
+        {/* Caseta reunită: cerința și baremul */}
+        <div className="box-text mt-4 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF3E2] dark:bg-[#2B2317] border border-[#DFC088] dark:border-[#6A5127] text-[15px] font-medium text-stone-900 dark:text-[#F5F1EA] text-center space-y-1">
+          <p className="no-indent text-center">
+            Bifează răsp corect (max 2) la fiecare item de mai jos
+          </p>
+          <p className="no-indent text-center text-[#6B470C] dark:text-[#ECC781]">
+            La fiecare răspuns unic: 5p, 1 răsp corect din 2 - 2,5p.
+          </p>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5">
-          <button
-            type="button"
-            onClick={handleGenerateNewTest}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            Test nou
-          </button>
-
-          {(answeredItemsCount > 0 || submitted) && (
+        {(answeredItemsCount > 0 || submitted) && (
+          <div className="mt-3 flex items-center justify-center">
             <button
               type="button"
               onClick={handleReplaySameTest}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+              className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Reia acest test
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Questions List */}
@@ -253,10 +254,10 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
           return (
             <div
               key={item.id}
-              className="p-5 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-200 dark:border-[#38322D]"
+              className="box-text p-5 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-200 dark:border-[#38322D]"
             >
               <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                <p className="font-semibold text-stone-900 dark:text-[#F5F1EA] text-base leading-snug">
+                <p className="font-semibold text-stone-900 dark:text-[#F5F1EA] text-[15px] leading-relaxed">
                   <span className="tabular-nums mr-1.5">{idx + 1}.</span>
                   {item.question}
                 </p>
@@ -301,7 +302,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
                   return (
                     <label
                       key={oi}
-                      className={`min-h-[44px] flex items-start gap-3 p-3.5 rounded-lg border text-sm transition-colors touch-manipulation ${
+                      className={`min-h-[42px] flex items-start gap-3 p-3 rounded-lg border text-[15px] transition-colors touch-manipulation ${
                         submitted ? 'cursor-default' : 'cursor-pointer'
                       } ${rowStyle}`}
                     >
@@ -310,10 +311,10 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
                         checked={isChecked}
                         disabled={submitted}
                         onChange={() => handleToggleOption(item.id, oi)}
-                        className="mt-0.5 h-5 w-5 accent-[#8B2635] dark:accent-[#D97A88] rounded border-stone-300 dark:border-[#574E47] shrink-0"
+                        className="mt-1 h-4 w-4 accent-[#8B2635] dark:accent-[#D97A88] rounded border-stone-300 dark:border-[#574E47] shrink-0"
                       />
-                      <span className="flex-1 leading-snug">
-                        <strong className="font-mono mr-1.5">
+                      <span className="flex-1 leading-relaxed text-left">
+                        <strong className="mr-1.5">
                           {OPTION_LETTERS[oi]})
                         </strong>
                         {opt}
@@ -347,7 +348,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
                     NAV_ITEMS.find((n) => n.id === source.sectionId)
                       ?.shortLabel ?? 'Secțiune';
                   return (
-                    <div className="mt-3.5 pt-3 border-t border-stone-200 dark:border-[#38322D] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-xs sm:text-sm text-stone-700 dark:text-[#D4CCC0]">
+                    <div className="mt-3.5 pt-3 border-t border-stone-200 dark:border-[#38322D] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 text-[15px] text-stone-700 dark:text-[#D4CCC0]">
                       <p>
                         <strong className="text-stone-900 dark:text-[#F5F1EA]">
                           Explicație:
@@ -386,7 +387,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
           <button
             type="button"
             onClick={handleSubmit}
-            className="self-start sm:self-auto px-4 py-2 text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8B2635] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
+            className="nav-section-btn self-start sm:self-auto px-3.5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8B2635] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
           >
             Calculează punctajul
           </button>
@@ -454,11 +455,11 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
               Consultă mai sus explicațiile și trimiterile către sursele
               corespunzătoare.
             </p>
-            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
                 onClick={handleReplaySameTest}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+                className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 Reia acest test
@@ -466,7 +467,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
               <button
                 type="button"
                 onClick={handleGenerateNewTest}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs sm:text-sm font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
+                className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg bg-[#1F5C63] dark:bg-[#27757E] text-white hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
               >
                 <Shuffle className="w-3.5 h-3.5" />
                 Test nou
@@ -475,8 +476,6 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
           </div>
         </div>
       )}
-
-      <SectionFooterActions onGoHome={onGoHome} />
     </article>
   );
 };

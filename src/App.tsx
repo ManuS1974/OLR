@@ -1,7 +1,10 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { ArrowUp, Download, Moon, Sun, Presentation } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { ArrowUp, Moon, Sun, Presentation } from 'lucide-react';
 import {
   CanvasMode,
+  DICTIONAR_NAV_ITEM,
+  DictionaryEntry,
+  JOACA_NAV_ITEM,
   NAV_ITEMS,
   SectionId,
 } from './data/romanianHistoryData';
@@ -10,10 +13,13 @@ import { InteractiveCanvas } from './components/InteractiveCanvas';
 import { renderSectionById } from './components/SectionPanels';
 import { QuizPanel } from './components/QuizPanel';
 import { GrilaTestPanel } from './components/GrilaTestPanel';
+import { GamesPanel } from './components/GamesPanel';
 import { HomeLanding } from './components/HomeLanding';
 import { AccessGate, hasValidAccessSession } from './components/AccessGate';
-import { SectionSearchBar } from './components/SectionSearchBar';
-import { SectionFooterActions } from './components/SectionFooterActions';
+import {
+  SectionSearchBar,
+  SearchResultsPanel,
+} from './components/SectionSearchBar';
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof Element)) return false;
@@ -26,17 +32,6 @@ function isEditableTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest('input, textarea, [contenteditable="true"]'));
 }
 
-const ALL_CONTENT_SECTIONS: SectionId[] = [
-  'sec-teritoriu',
-  'sec-rosetti',
-  'sec-straturi',
-  'sec-parasirea',
-  'sec-dialecte',
-  'sec-cronicari',
-  'sec-alfabete',
-];
-
-const THEME_STORAGE_KEY = 'limba-romana-theme';
 const PROJECTION_STORAGE_KEY = 'limba-romana-projection';
 
 function getInitialSectionFromUrl(): SectionId | null {
@@ -54,19 +49,16 @@ function getInitialSectionFromUrl(): SectionId | null {
   ) {
     return 'sec-straturi';
   }
+  if (candidate === DICTIONAR_NAV_ITEM.id) {
+    return DICTIONAR_NAV_ITEM.id;
+  }
+  if (candidate === JOACA_NAV_ITEM.id) {
+    return JOACA_NAV_ITEM.id;
+  }
   if (candidate && NAV_ITEMS.some((n) => n.id === candidate)) {
     return candidate as SectionId;
   }
   return null;
-}
-
-function getInitialTheme(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.localStorage.getItem(THEME_STORAGE_KEY) === 'dark';
-  } catch {
-    return false;
-  }
 }
 
 function getInitialProjection(): boolean {
@@ -76,6 +68,43 @@ function getInitialProjection(): boolean {
   } catch {
     return false;
   }
+}
+
+function findAndFlashContextNode(
+  matchText: string,
+  subAnchor?: string
+): boolean {
+  const scope =
+    (subAnchor ? document.getElementById(subAnchor) : null) ||
+    document.getElementById('content-stage');
+  if (!scope) return false;
+
+  const needle = matchText.trim().toLowerCase();
+  if (!needle) return false;
+
+  const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+  let node: Node | null = walker.nextNode();
+  while (node) {
+    const val = node.nodeValue;
+    if (val && val.toLowerCase().includes(needle)) {
+      const parentEl = node.parentElement;
+      if (parentEl) {
+        const container =
+          parentEl.closest('mark, li, p, td, blockquote, pre, .word-chip, h3, h4') ||
+          parentEl;
+        container.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        container.classList.remove('dict-context-flash');
+        void (container as HTMLElement).offsetWidth;
+        container.classList.add('dict-context-flash');
+        window.setTimeout(() => {
+          container.classList.remove('dict-context-flash');
+        }, 2300);
+        return true;
+      }
+    }
+    node = walker.nextNode();
+  }
+  return false;
 }
 
 export default function App() {
@@ -89,23 +118,35 @@ export default function App() {
       : 'map';
   });
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [isDark, setIsDark] = useState<boolean>(() => getInitialTheme());
+  const [dictHighlight, setDictHighlight] = useState<string>('');
+  const [isDark, setIsDark] = useState<boolean>(false);
   const [isProjection, setIsProjection] = useState<boolean>(() =>
     getInitialProjection()
   );
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() =>
     hasValidAccessSession()
   );
-  const [isZipping, setIsZipping] = useState<boolean>(false);
-  const [zipMessage, setZipMessage] = useState<string | null>(null);
+  const pendingDictJumpRef = useRef<DictionaryEntry | null>(null);
+
+  const exitProjectionImmediately = () => {
+    document.documentElement.classList.remove('projection-mode');
+    setIsProjection(false);
+    try {
+      window.localStorage.setItem(PROJECTION_STORAGE_KEY, 'off');
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    } catch {
+      // Ignore fullscreen restrictions
+    }
+  };
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', isDark);
-    try {
-      window.localStorage.setItem(THEME_STORAGE_KEY, isDark ? 'dark' : 'light');
-    } catch {
-      // Ignore storage errors in restricted environments
-    }
   }, [isDark]);
 
   useEffect(() => {
@@ -119,6 +160,37 @@ export default function App() {
       // Ignore storage errors in restricted environments
     }
   }, [isProjection]);
+
+  // Ensure pressing physical Escape OR exiting fullscreen resets expanded state immediately
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.classList.remove('projection-mode');
+        setIsProjection(false);
+        try {
+          window.localStorage.setItem(PROJECTION_STORAGE_KEY, 'off');
+        } catch {
+          // Ignore storage errors
+        }
+      }
+    };
+
+    const handleEscapeKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        exitProjectionImmediately();
+      }
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    window.addEventListener('keydown', handleEscapeKey, true);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      window.removeEventListener('keydown', handleEscapeKey, true);
+    };
+  }, []);
 
   useEffect(() => {
     const handleContextMenu = (e: MouseEvent) => {
@@ -176,8 +248,33 @@ export default function App() {
     };
   }, []);
 
+  // Scroll smoothly to exact passage after navigating from a Dicționar word link
+  useEffect(() => {
+    const pending = pendingDictJumpRef.current;
+    if (!pending || activeSection !== pending.targetSection) return;
+    pendingDictJumpRef.current = null;
+
+    window.requestAnimationFrame(() => {
+      window.requestAnimationFrame(() => {
+        const matched = findAndFlashContextNode(
+          pending.matchText,
+          pending.subAnchor
+        );
+        if (!matched) {
+          const fallbackEl = document.getElementById(
+            pending.subAnchor || 'content-stage'
+          );
+          if (fallbackEl) {
+            fallbackEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        }
+      });
+    });
+  }, [activeSection, dictHighlight]);
+
   const handleGoHome = () => {
     setActiveSection(null);
+    setDictHighlight('');
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('sectiune');
@@ -191,13 +288,21 @@ export default function App() {
 
   const handleSelectSection = (
     sectionId: SectionId,
-    options?: { scrollToContent?: boolean; subAnchor?: string }
+    options?: { scrollToContent?: boolean; subAnchor?: string; keepDictHighlight?: boolean }
   ) => {
     setActiveSection(sectionId);
+    if (!options?.keepDictHighlight) {
+      setDictHighlight('');
+    }
     if (sectionId === 'sec-test-grila') {
       setSearchQuery('');
     }
-    const navMeta = NAV_ITEMS.find((n) => n.id === sectionId);
+    const navMeta =
+      sectionId === DICTIONAR_NAV_ITEM.id
+        ? DICTIONAR_NAV_ITEM
+        : sectionId === JOACA_NAV_ITEM.id
+          ? JOACA_NAV_ITEM
+          : NAV_ITEMS.find((n) => n.id === sectionId);
     if (navMeta) {
       setCanvasMode(navMeta.canvasMode);
     }
@@ -219,6 +324,15 @@ export default function App() {
         });
       });
     }
+  };
+
+  const handleNavigateFromDictionary = (entry: DictionaryEntry) => {
+    pendingDictJumpRef.current = entry;
+    setSearchQuery('');
+    setDictHighlight(entry.matchText);
+    handleSelectSection(entry.targetSection, {
+      keepDictHighlight: true,
+    });
   };
 
   const searchResults = useMemo(() => {
@@ -252,19 +366,7 @@ export default function App() {
     }, []);
   }, [searchQuery]);
 
-  const inlineSearchBar = (
-    <SectionSearchBar
-      query={searchQuery}
-      onChange={setSearchQuery}
-      results={searchResults}
-      onSelectResult={(secId, anchorId) =>
-        handleSelectSection(secId, {
-          scrollToContent: true,
-          subAnchor: anchorId,
-        })
-      }
-    />
-  );
+  const effectiveHighlight = searchQuery.trim().length >= 2 ? searchQuery : dictHighlight;
 
   const printNotice = (
     <div className="print-only-notice" role="alert">
@@ -281,78 +383,78 @@ export default function App() {
   );
 
   const handleToggleProjection = () => {
-    const next = !isProjection;
-    setIsProjection(next);
+    if (isProjection) {
+      exitProjectionImmediately();
+      return;
+    }
+    document.documentElement.classList.add('projection-mode');
+    setIsProjection(true);
     try {
-      if (next) {
-        if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        }
-      } else if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+      window.localStorage.setItem(PROJECTION_STORAGE_KEY, 'on');
+    } catch {
+      // Ignore storage errors
+    }
+    try {
+      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {});
       }
     } catch {
-      // Fullscreen API may be restricted in embedded iframes; CSS full-screen projection mode still applies
+      // Ignore fullscreen restrictions
     }
   };
 
-  const handleDownloadGithubZip = async () => {
-    if (!import.meta.env.DEV || isZipping) return;
-    setIsZipping(true);
-    setZipMessage(null);
-    try {
-      const response = await fetch('/__editor/github-pages.zip', {
-        cache: 'no-store',
-      });
-      if (!response.ok) {
-        throw new Error('Nu s-a putut genera arhiva ZIP.');
-      }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'github-pages-update.zip';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-      setZipMessage('Arhiva ZIP a fost descărcată.');
-    } catch {
-      setZipMessage('Eroare la generarea arhivei ZIP.');
-    } finally {
-      setIsZipping(false);
-    }
-  };
+  const headerRightIcons = (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <button
+        type="button"
+        onClick={handleToggleProjection}
+        aria-pressed={isProjection}
+        aria-label={isProjection ? 'Revino la dimensiunea normală' : 'Mod proiecție'}
+        title={isProjection ? 'Revino la dimensiunea normală' : 'Mod proiecție'}
+        className={`h-8 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] ${
+          isProjection
+            ? 'px-2.5 text-xs font-semibold bg-[#B07D2B] border-[#E8D5B5] text-white'
+            : 'w-8 bg-white/12 border-white/25 text-[#FFFAF2] hover:bg-white/20'
+        }`}
+      >
+        {isProjection ? (
+          <span>Esc</span>
+        ) : (
+          <Presentation className="w-4 h-4" aria-hidden="true" />
+        )}
+      </button>
 
-  const editorZipHeaderControl = import.meta.env.DEV ? (
-    <button
-      type="button"
-      onClick={handleDownloadGithubZip}
-      disabled={isZipping}
-      title={zipMessage ?? 'Descarcă index.html și assets/ pentru GitHub Pages'}
-      className="no-print h-9 inline-flex items-center gap-1.5 px-2.5 text-xs font-semibold rounded-lg border border-[#E8D5B5]/60 bg-[#B07D2B]/85 text-[#FFFAF2] hover:bg-[#B07D2B] disabled:opacity-60 transition-colors shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5]"
-    >
-      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-      <span>
-        {isZipping ? 'ZIP...' : zipMessage === 'Arhiva ZIP a fost descărcată.' ? 'ZIP descărcat' : 'Actualizare GitHub (ZIP)'}
-      </span>
-    </button>
-  ) : null;
-
-  const editorZipGateControl = import.meta.env.DEV ? (
-    <button
-      type="button"
-      onClick={handleDownloadGithubZip}
-      disabled={isZipping}
-      title={zipMessage ?? 'Descarcă index.html și assets/ pentru GitHub Pages'}
-      className="no-print min-h-[44px] inline-flex items-center gap-1.5 px-3 text-xs font-semibold rounded-lg border border-[#B07D2B] bg-[#FBF3E2] dark:bg-[#2B2317] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D] disabled:opacity-60 transition-colors shrink-0 whitespace-nowrap cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]"
-    >
-      <Download className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-      <span>
-        {isZipping ? 'ZIP...' : zipMessage === 'Arhiva ZIP a fost descărcată.' ? 'ZIP descărcat' : 'Actualizare GitHub (ZIP)'}
-      </span>
-    </button>
-  ) : null;
+      <button
+        type="button"
+        onClick={() => setIsDark((prev) => !prev)}
+        aria-pressed={isDark}
+        aria-label={isDark ? 'Comută la modul luminos' : 'Comută la modul nocturn'}
+        title={isDark ? 'Mod luminos' : 'Mod nocturn'}
+        className="h-8 p-0.5 inline-flex items-center gap-0.5 rounded-full bg-white/15 border border-white/30 hover:bg-white/22 transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5]"
+      >
+        <span
+          className={`w-6.5 h-6.5 inline-flex items-center justify-center rounded-full transition-colors ${
+            !isDark
+              ? 'bg-[#FFFAF2] text-[#9B6B1E] shadow-xs'
+              : 'text-[#F2E6DA]/60'
+          }`}
+          aria-hidden="true"
+        >
+          <Sun className="w-3.5 h-3.5" />
+        </span>
+        <span
+          className={`w-6.5 h-6.5 inline-flex items-center justify-center rounded-full transition-colors ${
+            isDark
+              ? 'bg-[#1C1917] text-[#F3CF8A] border border-[#B07D2B]/50 shadow-xs'
+              : 'text-[#F2E6DA]/75'
+          }`}
+          aria-hidden="true"
+        >
+          <Moon className="w-3.5 h-3.5" />
+        </span>
+      </button>
+    </div>
+  );
 
   if (!isUnlocked) {
     return (
@@ -363,7 +465,6 @@ export default function App() {
           onToggleDark={() => setIsDark((prev) => !prev)}
           onToggleProjection={handleToggleProjection}
           onUnlock={() => setIsUnlocked(true)}
-          editorAction={editorZipGateControl}
         />
         {printNotice}
       </>
@@ -373,91 +474,118 @@ export default function App() {
   return (
     <>
     <div className="no-print min-h-screen w-full flex flex-col bg-[#FBF9F5] dark:bg-[#12100E] text-stone-900 dark:text-[#F3EFE7] overflow-x-hidden transition-colors">
-      {/* Editorial Header (Single-line centered Title + icon-only Projection & Theme toggles + compact Search Bar) */}
+      {/* Editorial Header */}
       <header className="bg-gradient-to-br from-[#2B1D22] via-[#581E28] to-[#7C2A36] dark:from-[#1A1416] dark:via-[#2B161C] dark:to-[#3E1C25] text-[#FFFAF2] border-b-2 border-[#B07D2B] dark:border-[#9A6F28]">
-        <div className="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-3.5 pb-5 sm:pt-5 sm:pb-6">
-          <div className="flex items-center justify-end gap-1.5 mb-2 sm:mb-1">
-            {editorZipHeaderControl}
-            <button
-              type="button"
-              onClick={handleToggleProjection}
-              aria-pressed={isProjection}
-              aria-label={
-                isProjection
-                  ? 'Dezactivează modul proiecție (ecran mare / distanță)'
-                  : 'Activează modul proiecție (ecran mare / distanță)'
-              }
-              title={
-                isProjection
-                  ? 'Dezactivează modul proiecție (tot ecranul)'
-                  : 'Mod proiecție (tot ecranul / distanță)'
-              }
-              className={`w-9 h-9 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] ${
-                isProjection
-                  ? 'bg-[#B07D2B] border-[#E8D5B5] text-white'
-                  : 'bg-white/12 border-white/25 text-[#FFFAF2] hover:bg-white/20'
-              }`}
-            >
-              <Presentation className="w-4 h-4" aria-hidden="true" />
-            </button>
+        <div className="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-3.5">
+          {activeSection === null ? (
+            <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[6.25rem_1fr_6.25rem] items-center gap-x-2 gap-y-2.5">
+              <div className="hidden sm:block" aria-hidden="true" />
+              <h1 className="min-w-0 text-center whitespace-nowrap text-[clamp(0.72rem,2.95vw,1.9rem)] font-semibold tracking-tight text-[#FFFAF2] leading-tight">
+                Originea și evoluția limbii române (OLR)
+              </h1>
+              <div className="flex justify-end">{headerRightIcons}</div>
 
-            <button
-              type="button"
-              onClick={() => setIsDark((prev) => !prev)}
-              aria-pressed={isDark}
-              aria-label={isDark ? 'Mod luminos' : 'Mod nocturn'}
-              title={isDark ? 'Mod luminos' : 'Mod nocturn'}
-              className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-white/12 border border-white/25 text-[#FFFAF2] hover:bg-white/20 transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5]"
-            >
-              {isDark ? (
-                <Sun className="w-4 h-4 text-[#F3CF8A]" aria-hidden="true" />
-              ) : (
-                <Moon className="w-4 h-4 text-[#E8D5B5]" aria-hidden="true" />
-              )}
-            </button>
-          </div>
-
-          <h1 className="w-full text-center whitespace-nowrap text-[clamp(0.95rem,3.6vw,2.25rem)] font-semibold tracking-tight text-[#FFFAF2] leading-tight">
-            {activeSection ? (
+              <div className="hidden sm:block" aria-hidden="true" />
+              <div className="min-w-0 flex justify-center">
+                <SectionSearchBar
+                  query={searchQuery}
+                  onChange={(val) => {
+                    setSearchQuery(val);
+                    if (val) setDictHighlight('');
+                  }}
+                />
+              </div>
+              <div className="hidden sm:block" aria-hidden="true" />
+            </div>
+          ) : (
+            <div className="flex items-center justify-between gap-2">
               <button
                 type="button"
                 onClick={handleGoHome}
-                className="whitespace-nowrap text-center hover:text-[#F5E1BE] transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8D5B5] rounded"
+                aria-label="Originea și evoluția limbii române — Acasă"
+                title="Înapoi la pagina principală"
+                className="text-base sm:text-lg font-semibold tracking-wide text-[#FFFAF2] hover:text-[#F5E1BE] whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] rounded px-1"
               >
-                Originea și evoluția limbii române
+                OLR
               </button>
-            ) : (
-              'Originea și evoluția limbii române'
-            )}
-          </h1>
 
-          {activeSection !== 'sec-test-grila' && inlineSearchBar}
+              {activeSection === 'sec-joaca' ? (
+                <p className="flex-1 min-w-0 text-center font-semibold tracking-wide text-sm sm:text-base text-[#F5E1BE] whitespace-nowrap overflow-hidden text-ellipsis px-1">
+                  Mă joc, deci învăț!
+                </p>
+              ) : (
+                activeSection !== 'sec-test-grila' && (
+                  <SectionSearchBar
+                    query={searchQuery}
+                    onChange={(val) => {
+                      setSearchQuery(val);
+                      if (val) setDictHighlight('');
+                    }}
+                    compact
+                  />
+                )
+              )}
+
+              {headerRightIcons}
+            </div>
+          )}
+
+          {activeSection !== 'sec-test-grila' &&
+            activeSection !== 'sec-joaca' &&
+            searchResults !== null && (
+            <SearchResultsPanel
+              query={searchQuery}
+              results={searchResults}
+              onClear={() => setSearchQuery('')}
+              onSelectResult={(secId, anchorId) =>
+                handleSelectSection(secId, {
+                  scrollToContent: true,
+                  subAnchor: anchorId,
+                })
+              }
+            />
+          )}
         </div>
       </header>
 
-      {/* Compact Section Navigation Toolbar (2 equal columns, no arrows) */}
+      {/* Compact Section Navigation Toolbar (centered Dicționar + 2 equal columns 4x2 + centered Teste) */}
       {activeSection !== null && (
         <nav
           aria-label="Secțiuni tematice"
           className="bg-white dark:bg-[#1A1715] border-b border-stone-200 dark:border-[#36302B] transition-colors"
         >
-          <div className="app-container max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2.5">
-            <div className="grid grid-cols-2 grid-flow-col grid-rows-5 gap-1.5 sm:gap-2">
-              {NAV_ITEMS.map((item) => {
+          <div className="app-container max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2">
+            <div className="mb-1.5 flex items-center justify-center">
+              <button
+                type="button"
+                onClick={() =>
+                  handleSelectSection(DICTIONAR_NAV_ITEM.id, {
+                    scrollToContent: true,
+                  })
+                }
+                className={`nav-section-btn px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5C63] ${
+                  activeSection === DICTIONAR_NAV_ITEM.id
+                    ? 'bg-[#1F5C63] dark:bg-[#27757E] border-[#1F5C63] dark:border-[#27757E] text-white'
+                    : 'bg-[#EAF4F5] dark:bg-[#17292B] border-[#B3D2D6] dark:border-[#2E595F] text-[#1F5C63] dark:text-[#7CC4CB] hover:bg-[#DAECEE] dark:hover:bg-[#1D3538]'
+                }`}
+              >
+                {DICTIONAR_NAV_ITEM.shortLabel}
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 grid-flow-col grid-rows-4 gap-1.5">
+              {NAV_ITEMS.slice(0, 8).map((item) => {
                 const isActive = activeSection === item.id;
                 const baseBtn =
-                  'w-full min-w-0 px-2.5 py-1.5 text-center flex items-center justify-center text-xs sm:text-[13px] font-semibold rounded-lg border transition-colors whitespace-normal leading-snug cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
+                  'nav-section-btn w-full min-w-0 px-2.5 py-1.5 text-center flex items-center justify-center text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors whitespace-normal leading-snug cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
 
-                let stateClasses = '';
-                if (item.isUtility) {
-                  stateClasses = isActive
+                const stateClasses = item.isUtility
+                  ? isActive
                     ? 'bg-[#9B6B1E] dark:bg-[#B07D2B] border-[#9B6B1E] dark:border-[#B07D2B] text-white'
-                    : 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D]';
-                } else {
-                  stateClasses = isActive
+                    : 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D]'
+                  : isActive
                     ? 'bg-[#8B2635] dark:bg-[#A63344] border-[#8B2635] dark:border-[#A63344] text-white'
                     : 'bg-[#FBF9F5] dark:bg-[#24201D] border-stone-200 dark:border-[#3A332E] text-stone-800 dark:text-[#EDE7DC] hover:border-[#8B2635] dark:hover:border-[#D97A88] hover:bg-[#FBF2F3] dark:hover:bg-[#331E22] hover:text-[#681925] dark:hover:text-[#EDA3AE]';
-                }
 
                 return (
                   <button
@@ -473,13 +601,49 @@ export default function App() {
                 );
               })}
             </div>
+
+            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+              {NAV_ITEMS.slice(8).map((item) => {
+                const isActive = activeSection === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() =>
+                      handleSelectSection(item.id, { scrollToContent: true })
+                    }
+                    className={`nav-section-btn px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B07D2B] ${
+                      isActive
+                        ? 'bg-[#9B6B1E] dark:bg-[#B07D2B] border-[#9B6B1E] dark:border-[#B07D2B] text-white'
+                        : 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D]'
+                    }`}
+                  >
+                    {item.shortLabel}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() =>
+                  handleSelectSection(JOACA_NAV_ITEM.id, {
+                    scrollToContent: true,
+                  })
+                }
+                className={`nav-section-btn px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D5E36] ${
+                  activeSection === JOACA_NAV_ITEM.id
+                    ? 'bg-[#1D5E36] dark:bg-[#267845] border-[#1D5E36] dark:border-[#267845] text-white'
+                    : 'bg-[#EEF6F0] dark:bg-[#16291D] border-[#A8D1B5] dark:border-[#2E5D3D] text-[#1D5E36] dark:text-[#7CE0A0] hover:bg-[#DCF0E2] dark:hover:bg-[#1D3626]'
+                }`}
+              >
+                {JOACA_NAV_ITEM.shortLabel}
+              </button>
+            </div>
           </div>
         </nav>
       )}
 
       {/* Main Workspace */}
       <main className="app-container flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {/* Home Landing Screen OR Selected Button Content */}
         {activeSection === null ? (
           <HomeLanding
             onSelectSection={(secId) =>
@@ -490,14 +654,12 @@ export default function App() {
           <div id="content-stage" className="scroll-mt-8">
             {activeSection === 'sec-quiz' ? (
               <QuizPanel
-                onGoHome={handleGoHome}
                 onJumpToSection={(secId) =>
                   handleSelectSection(secId, { scrollToContent: true })
                 }
               />
             ) : activeSection === 'sec-test-grila' ? (
               <GrilaTestPanel
-                onGoHome={handleGoHome}
                 onJumpToSection={(secId, subAnchor) =>
                   handleSelectSection(secId, {
                     scrollToContent: true,
@@ -505,30 +667,12 @@ export default function App() {
                   })
                 }
               />
-            ) : activeSection === 'sec-all' ? (
-              <div className="space-y-6">
-                <section className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs text-center transition-colors">
-                  <h2 className="text-[clamp(1.3rem,3vw,1.875rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
-                    Recapitulare integrală
-                  </h2>
-                </section>
-                {ALL_CONTENT_SECTIONS.map((id) => (
-                  <React.Fragment key={id}>
-                    {renderSectionById(
-                      id,
-                      searchQuery,
-                      undefined,
-                      undefined,
-                      handleGoHome
-                    )}
-                  </React.Fragment>
-                ))}
-                <SectionFooterActions onGoHome={handleGoHome} />
-              </div>
+            ) : activeSection === 'sec-joaca' ? (
+              <GamesPanel />
             ) : (
               renderSectionById(
                 activeSection,
-                searchQuery,
+                effectiveHighlight,
                 activeSection === 'sec-teritoriu' ||
                   activeSection === 'sec-straturi' ||
                   activeSection === 'sec-parasirea' ? (
@@ -551,14 +695,14 @@ export default function App() {
                   />
                 ) : undefined,
                 undefined,
-                handleGoHome
+                handleNavigateFromDictionary
               )
             )}
           </div>
         )}
       </main>
 
-      {/* Floating Sus Arrow Button (visible in every section & scroll position) */}
+      {/* Single Floating Sus Button (instant jump to top navigation buttons) */}
       {activeSection !== null && (
         <div
           aria-label="Navigare rapidă"
@@ -566,10 +710,14 @@ export default function App() {
         >
           <button
             type="button"
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            onClick={() => {
+              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+              document.documentElement.scrollTop = 0;
+              document.body.scrollTop = 0;
+            }}
             aria-label="Sus"
             title="Mergi sus"
-            className="floating-nav-btn inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+            className="floating-nav-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] font-semibold rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
           >
             <ArrowUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Sus</span>

@@ -1,18 +1,15 @@
 import React, { useState } from 'react';
 import { CheckCircle2, XCircle, RotateCcw, ArrowRight } from 'lucide-react';
 import { QUIZ_QUESTIONS, SectionId } from '../data/romanianHistoryData';
-import { SectionFooterActions } from './SectionFooterActions';
 
 interface QuizPanelProps {
   onJumpToSection: (sectionId: SectionId) => void;
   searchBar?: React.ReactNode;
-  onGoHome?: () => void;
 }
 
 export const QuizPanel: React.FC<QuizPanelProps> = ({
   onJumpToSection,
   searchBar,
-  onGoHome,
 }) => {
   const [answers, setAnswers] = useState<Record<number, number>>({});
 
@@ -47,7 +44,7 @@ export const QuizPanel: React.FC<QuizPanelProps> = ({
         {searchBar}
 
         <div className="mt-4 flex flex-wrap items-center justify-center gap-4">
-          <div className="text-sm text-stone-700 dark:text-[#D4CCC0] tabular-nums">
+          <div className="text-[15px] text-stone-700 dark:text-[#D4CCC0] tabular-nums">
             Progres:{' '}
             <strong className="text-stone-900 dark:text-[#F5F1EA]">
               {answeredCount}/{QUIZ_QUESTIONS.length}
@@ -61,7 +58,7 @@ export const QuizPanel: React.FC<QuizPanelProps> = ({
             <button
               type="button"
               onClick={handleReset}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
+              className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1 text-[13px] sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               Resetează
@@ -134,7 +131,7 @@ export const QuizPanel: React.FC<QuizPanelProps> = ({
                       key={oi}
                       type="button"
                       onClick={() => handleSelect(item.id, oi)}
-                      className={`px-3 py-1.5 text-sm text-left rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${btnClasses}`}
+                      className={`nav-section-btn px-3 py-1.5 text-[13px] sm:text-sm text-left rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${btnClasses}`}
                     >
                       {opt}
                     </button>
@@ -143,7 +140,7 @@ export const QuizPanel: React.FC<QuizPanelProps> = ({
               </div>
 
               {isAnswered && (
-                <div className="mt-3.5 pt-3 border-t border-stone-200 dark:border-[#38322D] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-sm text-stone-700 dark:text-[#D4CCC0]">
+                <div className="mt-3.5 pt-3 border-t border-stone-200 dark:border-[#38322D] flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-[15px] text-stone-700 dark:text-[#D4CCC0]">
                   <p>{item.explanation}</p>
                   <button
                     type="button"
@@ -151,7 +148,7 @@ export const QuizPanel: React.FC<QuizPanelProps> = ({
                     className="inline-flex items-center gap-1 text-xs font-semibold text-[#1F5C63] dark:text-[#7CC4CB] hover:text-[#154247] dark:hover:text-[#A4DDE2] whitespace-nowrap shrink-0 cursor-pointer"
                   >
                     Revizuiește secțiunea
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3 h-3" />
                   </button>
                 </div>
               )}
@@ -159,8 +156,6 @@ export const QuizPanel: React.FC<QuizPanelProps> = ({
           );
         })}
       </div>
-
-      <SectionFooterActions onGoHome={onGoHome} />
     </article>
   );
 };

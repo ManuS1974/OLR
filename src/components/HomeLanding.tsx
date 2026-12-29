@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { BookOpen, ScrollText, Compass } from 'lucide-react';
-import { NAV_ITEMS, SectionId } from '../data/romanianHistoryData';
+import { DICTIONAR_NAV_ITEM, JOACA_NAV_ITEM, NAV_ITEMS, SectionId } from '../data/romanianHistoryData';
 
 import epigrafieImg from '../assets/images/origini_epigrafie_dacia_1797441493214.jpg';
 import tiparituriImg from '../assets/images/tiparituri_coresi_manuscris_1797441494402.jpg';
@@ -61,17 +61,27 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ onSelectSection }) => 
 
   return (
     <div className="space-y-8">
-      {/* Main Split: 2-Column Vertical Numbered Navigation + Visual Showcase */}
+      {/* Main Split: 2-Column Vertical Navigation + Centered Dicționar + Visual Showcase */}
       <section
         aria-label="Cuprins interactiv"
         className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-stretch"
       >
-        {/* Left Zone: 2 Equal Columns Navigation Buttons (no arrows) */}
-        <div className="lg:col-span-7 bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-6 flex flex-col justify-center transition-colors">
-          <div className="grid grid-cols-2 grid-flow-col grid-rows-5 gap-2 sm:gap-2.5">
-            {NAV_ITEMS.map((item) => {
+        {/* Left Zone: Centered Dicționar + 2 Equal Columns Navigation Buttons (no arrows) + Centered Teste */}
+        <div className="lg:col-span-7 bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-5 flex flex-col justify-center transition-colors">
+          <div className="mb-2 flex items-center justify-center">
+            <button
+              type="button"
+              onClick={() => onSelectSection(DICTIONAR_NAV_ITEM.id)}
+              className="nav-section-btn px-6 py-1.5 rounded-lg border bg-[#EAF4F5] dark:bg-[#17292B] border-[#B3D2D6] dark:border-[#2E595F] text-[#1F5C63] dark:text-[#7CC4CB] hover:bg-[#DAECEE] dark:hover:bg-[#1D3538] text-[13.5px] sm:text-sm font-semibold leading-snug text-center transition-all duration-150 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5C63]"
+            >
+              {DICTIONAR_NAV_ITEM.shortLabel}
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 grid-flow-col grid-rows-4 gap-1.5 sm:gap-2">
+            {NAV_ITEMS.slice(0, 8).map((item) => {
               const baseBtn =
-                'w-full min-w-0 px-2.5 sm:px-3 py-2 rounded-lg border text-center flex items-center justify-center transition-all duration-150 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
+                'nav-section-btn w-full min-w-0 px-2.5 py-1.5 rounded-lg border text-center flex items-center justify-center transition-all duration-150 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
 
               const themeClasses = item.isUtility
                 ? 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D] hover:border-[#B07D2B] dark:hover:border-[#B08439]'
@@ -84,12 +94,32 @@ export const HomeLanding: React.FC<HomeLandingProps> = ({ onSelectSection }) => 
                   onClick={() => onSelectSection(item.id)}
                   className={`${baseBtn} ${themeClasses}`}
                 >
-                  <span className="text-[13px] sm:text-sm font-semibold leading-snug tracking-normal text-center">
+                  <span className="text-[13.5px] sm:text-sm font-semibold leading-snug tracking-normal text-center">
                     {item.shortLabel}
                   </span>
                 </button>
               );
             })}
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center justify-center gap-2">
+            {NAV_ITEMS.slice(8).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onSelectSection(item.id)}
+                className="nav-section-btn px-6 py-1.5 rounded-lg border bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D] hover:border-[#B07D2B] dark:hover:border-[#B08439] text-[13.5px] sm:text-sm font-semibold leading-snug text-center transition-all duration-150 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B07D2B]"
+              >
+                {item.shortLabel}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => onSelectSection(JOACA_NAV_ITEM.id)}
+              className="nav-section-btn px-6 py-1.5 rounded-lg border bg-[#EEF6F0] dark:bg-[#16291D] border-[#A8D1B5] dark:border-[#2E5D3D] text-[#1D5E36] dark:text-[#7CE0A0] hover:bg-[#DCF0E2] dark:hover:bg-[#1D3626] hover:border-[#1D5E36] dark:hover:border-[#4EA86F] text-[13.5px] sm:text-sm font-semibold leading-snug text-center transition-all duration-150 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D5E36]"
+            >
+              {JOACA_NAV_ITEM.shortLabel}
+            </button>
           </div>
         </div>
 

@@ -7,10 +7,11 @@ import {
   SLAVA_WORDS,
   SLAVONIC_ALPHABET_EQUIVALENCES,
   LATIN_READING_NOTES,
+  DICTIONARY_ENTRIES,
+  DictionaryEntry,
   sortWordsAlphaRo,
   SectionId,
 } from '../data/romanianHistoryData';
-import { SectionFooterActions } from './SectionFooterActions';
 
 interface WordIndexProps {
   words: string[];
@@ -33,7 +34,7 @@ const WordIndex: React.FC<WordIndexProps> = ({
         return (
           <span
             key={`${word}-${idx}`}
-            className={`inline-block px-2.5 py-0.5 font-sans text-[13.5px] sm:text-sm rounded-md border transition-colors ${
+            className={`word-chip inline-block px-2 py-0.5 font-sans text-[15px] rounded-md border transition-colors ${
               isMatch
                 ? 'bg-[#FFF3CD] dark:bg-[#4B3914] border-[#B07D2B] dark:border-[#D6A85A] text-stone-900 dark:text-[#F5F1EA] font-semibold'
                 : 'bg-[#FBF9F5] dark:bg-[#24201D] border-stone-200 dark:border-[#38322D] text-stone-800 dark:text-[#E5DFD5] italic'
@@ -44,7 +45,7 @@ const WordIndex: React.FC<WordIndexProps> = ({
         );
       })}
       {suffixNote && (
-        <span className="inline-block px-2.5 py-0.5 font-sans text-[13.5px] sm:text-sm rounded-md border border-[#D7B983] dark:border-[#6A5127] bg-[#FBF3E2] dark:bg-[#2B2317] text-[#6B470C] dark:text-[#ECC781] font-semibold">
+        <span className="word-chip inline-block px-2 py-0.5 font-sans text-[15px] rounded-md border border-[#D7B983] dark:border-[#6A5127] bg-[#FBF3E2] dark:bg-[#2B2317] text-[#6B470C] dark:text-[#ECC781] font-semibold">
           {suffixNote}
         </span>
       )}
@@ -81,14 +82,13 @@ interface SectionProps {
   highlightTerm?: string;
   diagram?: React.ReactNode;
   searchBar?: React.ReactNode;
-  onGoHome?: () => void;
+  onNavigateToEntry?: (entry: DictionaryEntry) => void;
 }
 
 export const SectionTeritoriu: React.FC<SectionProps> = ({
   highlightTerm,
   diagram,
   searchBar,
-  onGoHome,
 }) => (
   <article
     id="sec-teritoriu"
@@ -221,14 +221,12 @@ export const SectionTeritoriu: React.FC<SectionProps> = ({
         regiuni se desfășoară deci romanizarea.
       </p>
     </div>
-    <SectionFooterActions onGoHome={onGoHome} />
   </article>
 );
 
 export const SectionRosetti: React.FC<SectionProps> = ({
   highlightTerm,
   searchBar,
-  onGoHome,
 }) => (
   <article
     id="sec-rosetti"
@@ -302,7 +300,6 @@ export const SectionRosetti: React.FC<SectionProps> = ({
         studiat și delimitat științific la acel moment.
       </p>
     </div>
-    <SectionFooterActions onGoHome={onGoHome} />
   </article>
 );
 
@@ -310,7 +307,6 @@ export const SectionStraturi: React.FC<SectionProps> = ({
   highlightTerm,
   diagram,
   searchBar,
-  onGoHome,
 }) => (
   <article
     id="sec-straturi"
@@ -335,25 +331,25 @@ export const SectionStraturi: React.FC<SectionProps> = ({
       noastre, așa cum o cunoaștem astăzi.
     </p>
 
-    <div className="mt-5 flex flex-wrap items-center gap-2 text-xs font-semibold">
+    <div className="mt-5 flex flex-wrap items-center gap-1.5 text-xs font-semibold">
       <span className="text-stone-500 dark:text-[#A39A8E] uppercase tracking-wider mr-1">
         Salt rapid:
       </span>
       <a
         href="#substrat"
-        className="px-3 py-1.5 rounded-md bg-[#EFE7D6] dark:bg-[#2D2519] border border-[#C6B38B] dark:border-[#6E5C3A] text-[#523E1B] dark:text-[#EFE0BD] hover:bg-[#E7DBC1] dark:hover:bg-[#3A3021] transition-colors whitespace-nowrap shrink-0"
+        className="px-2.5 py-1 rounded-md bg-[#EFE7D6] dark:bg-[#2D2519] border border-[#C6B38B] dark:border-[#6E5C3A] text-[#523E1B] dark:text-[#EFE0BD] hover:bg-[#E7DBC1] dark:hover:bg-[#3A3021] transition-colors whitespace-nowrap shrink-0"
       >
         1. Substratul (Limba dacilor)
       </a>
       <a
         href="#strat"
-        className="px-3 py-1.5 rounded-md bg-[#F9ECEE] dark:bg-[#2E1A1E] border border-[#DFB9BF] dark:border-[#6B3741] text-[#681925] dark:text-[#EDA3AE] hover:bg-[#F3DDE1] dark:hover:bg-[#3B2126] transition-colors whitespace-nowrap shrink-0"
+        className="px-2.5 py-1 rounded-md bg-[#F9ECEE] dark:bg-[#2E1A1E] border border-[#DFB9BF] dark:border-[#6B3741] text-[#681925] dark:text-[#EDA3AE] hover:bg-[#F3DDE1] dark:hover:bg-[#3B2126] transition-colors whitespace-nowrap shrink-0"
       >
         2. Stratul (Latina populară)
       </a>
       <a
         href="#adstrat"
-        className="px-3 py-1.5 rounded-md bg-[#E8F3F4] dark:bg-[#16292B] border border-[#B3D2D6] dark:border-[#2E595F] text-[#1F5C63] dark:text-[#7CC4CB] hover:bg-[#DAECEE] dark:hover:bg-[#1D3538] transition-colors whitespace-nowrap shrink-0"
+        className="px-2.5 py-1 rounded-md bg-[#E8F3F4] dark:bg-[#16292B] border border-[#B3D2D6] dark:border-[#2E595F] text-[#1F5C63] dark:text-[#7CC4CB] hover:bg-[#DAECEE] dark:hover:bg-[#1D3538] transition-colors whitespace-nowrap shrink-0"
       >
         3. Adstratul (Limba slavă)
       </a>
@@ -525,7 +521,6 @@ export const SectionStraturi: React.FC<SectionProps> = ({
       , deci sunt viabile și cu mare forță de circulație (v. inventarul de mai
       sus).
     </div>
-    <SectionFooterActions compact />
     </section>
 
     {/* 2. STRATUL */}
@@ -714,7 +709,6 @@ export const SectionStraturi: React.FC<SectionProps> = ({
         </p>
       </div>
     </div>
-    <SectionFooterActions compact />
     </section>
 
     {/* 3. ADSTRATUL */}
@@ -756,7 +750,6 @@ export const SectionStraturi: React.FC<SectionProps> = ({
       </p>
     </div>
     </section>
-    <SectionFooterActions onGoHome={onGoHome} />
   </article>
 );
 
@@ -764,7 +757,6 @@ export const SectionParasirea: React.FC<SectionProps> = ({
   highlightTerm,
   diagram,
   searchBar,
-  onGoHome,
 }) => (
   <article
     id="sec-parasirea"
@@ -866,14 +858,12 @@ export const SectionParasirea: React.FC<SectionProps> = ({
       </strong>
       .
     </div>
-    <SectionFooterActions onGoHome={onGoHome} />
   </article>
 );
 
 export const SectionDialecte: React.FC<SectionProps> = ({
   highlightTerm,
   searchBar,
-  onGoHome,
 }) => (
   <article
     id="sec-dialecte"
@@ -1173,14 +1163,12 @@ Mario, Måia lu Domnu, roghea Domnu za noi åcmoce și în timpu de morta nostre
         încă nu erau despărțiți.
       </p>
     </div>
-    <SectionFooterActions onGoHome={onGoHome} />
   </article>
 );
 
 export const SectionCronicari: React.FC<SectionProps> = ({
   highlightTerm,
   searchBar,
-  onGoHome,
 }) => (
   <article
     id="sec-cronicari"
@@ -1211,7 +1199,7 @@ export const SectionCronicari: React.FC<SectionProps> = ({
             Sec. XVII · Letopisețul Țării Moldovei
           </p>
           <h3 className="text-lg font-semibold text-[#681925] dark:text-[#EDA3AE] mt-0.5">
-            1. <HighlightText text="Grigore Ureche" query={highlightTerm} />
+            <HighlightText text="Grigore Ureche" query={highlightTerm} />
           </h3>
         </div>
         <p className="text-[14.5px] text-stone-700 dark:text-[#D2C9BC] leading-[1.64]">
@@ -1244,7 +1232,7 @@ export const SectionCronicari: React.FC<SectionProps> = ({
             Sec. XVII · De neamul moldovenilor
           </p>
           <h3 className="text-lg font-semibold text-[#1F5C63] dark:text-[#7CC4CB] mt-0.5">
-            2. <HighlightText text="Miron Costin" query={highlightTerm} />
+            <HighlightText text="Miron Costin" query={highlightTerm} />
           </h3>
         </div>
         <p className="text-[14.5px] text-stone-700 dark:text-[#D2C9BC] leading-[1.64]">
@@ -1282,7 +1270,6 @@ export const SectionCronicari: React.FC<SectionProps> = ({
             Sf. sec. XVII – înc. sec. XVIII · Istoria Țării Rumânești
           </p>
           <h3 className="text-lg font-semibold text-[#1F5C63] dark:text-[#7CC4CB] mt-0.5">
-            3.{' '}
             <HighlightText
               text="Stolnicul Constantin Cantacuzino"
               query={highlightTerm}
@@ -1311,7 +1298,6 @@ export const SectionCronicari: React.FC<SectionProps> = ({
             Sec. XVIII · Sinteză erudită și expresivitate populară
           </p>
           <h3 className="text-lg font-semibold text-[#1F5C63] dark:text-[#7CC4CB] mt-0.5">
-            4.{' '}
             <HighlightText
               text="Dimitrie Cantemir și Ion Neculce"
               query={highlightTerm}
@@ -1342,14 +1328,12 @@ export const SectionCronicari: React.FC<SectionProps> = ({
       <strong>Școlii Ardelene</strong> și concluziile lingvisticii românești
       moderne.
     </div>
-    <SectionFooterActions onGoHome={onGoHome} />
   </article>
 );
 
 export const SectionAlfabete: React.FC<SectionProps> = ({
   highlightTerm,
   searchBar,
-  onGoHome,
 }) => (
   <article
     id="sec-alfabete"
@@ -1590,16 +1574,67 @@ export const SectionAlfabete: React.FC<SectionProps> = ({
         </li>
       </ul>
     </div>
-    <SectionFooterActions onGoHome={onGoHome} />
   </article>
 );
+
+export const SectionDictionar: React.FC<SectionProps> = ({
+  highlightTerm,
+  searchBar,
+  onNavigateToEntry,
+}) => {
+  const half = Math.ceil(DICTIONARY_ENTRIES.length / 2);
+  const col1 = DICTIONARY_ENTRIES.slice(0, half);
+  const col2 = DICTIONARY_ENTRIES.slice(half);
+
+  const renderColumn = (entries: typeof DICTIONARY_ENTRIES) => (
+    <div className="space-y-3">
+      {entries.map((entry) => (
+        <div
+          key={entry.term}
+          className="box-text p-3.5 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-200 dark:border-[#38322D]"
+        >
+          <p className="no-indent text-[15px] text-stone-800 dark:text-[#E5DFD5] leading-[1.66] text-left">
+            <button
+              type="button"
+              onClick={() => onNavigateToEntry?.(entry)}
+              className="font-semibold text-[#681925] dark:text-[#EDA3AE] underline decoration-[#681925]/40 dark:decoration-[#EDA3AE]/40 underline-offset-2 hover:decoration-[#681925] dark:hover:decoration-[#EDA3AE] hover:text-[#4E111B] dark:hover:text-[#F9C6CE] transition-colors cursor-pointer text-left"
+            >
+              <HighlightText text={entry.term} query={highlightTerm} />
+            </button>
+            {' — '}
+            <HighlightText text={entry.definition} query={highlightTerm} />
+          </p>
+        </div>
+      ))}
+    </div>
+  );
+
+  return (
+    <article
+      id="sec-dictionar"
+      className="bg-white dark:bg-[#1C1917] border border-stone-200 dark:border-[#36302B] rounded-xl p-4 sm:p-8 shadow-xs transition-colors"
+    >
+      <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
+        <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
+          Dicționar
+        </h2>
+        {searchBar}
+      </div>
+
+      <div className="mt-6 grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+        {renderColumn(col1)}
+        {renderColumn(col2)}
+      </div>
+    </article>
+  );
+};
 
 export const renderSectionById = (
   id: SectionId,
   highlightTerm?: string,
   diagram?: React.ReactNode,
   searchBar?: React.ReactNode,
-  onGoHome?: () => void
+  onNavigateToEntry?: (entry: DictionaryEntry) => void
 ): React.ReactNode => {
   switch (id) {
     case 'sec-teritoriu':
@@ -1608,7 +1643,6 @@ export const renderSectionById = (
           highlightTerm={highlightTerm}
           diagram={diagram}
           searchBar={searchBar}
-          onGoHome={onGoHome}
         />
       );
     case 'sec-rosetti':
@@ -1616,7 +1650,6 @@ export const renderSectionById = (
         <SectionRosetti
           highlightTerm={highlightTerm}
           searchBar={searchBar}
-          onGoHome={onGoHome}
         />
       );
     case 'sec-straturi':
@@ -1625,7 +1658,6 @@ export const renderSectionById = (
           highlightTerm={highlightTerm}
           diagram={diagram}
           searchBar={searchBar}
-          onGoHome={onGoHome}
         />
       );
     case 'sec-parasirea':
@@ -1634,7 +1666,6 @@ export const renderSectionById = (
           highlightTerm={highlightTerm}
           diagram={diagram}
           searchBar={searchBar}
-          onGoHome={onGoHome}
         />
       );
     case 'sec-dialecte':
@@ -1642,7 +1673,6 @@ export const renderSectionById = (
         <SectionDialecte
           highlightTerm={highlightTerm}
           searchBar={searchBar}
-          onGoHome={onGoHome}
         />
       );
     case 'sec-cronicari':
@@ -1650,7 +1680,6 @@ export const renderSectionById = (
         <SectionCronicari
           highlightTerm={highlightTerm}
           searchBar={searchBar}
-          onGoHome={onGoHome}
         />
       );
     case 'sec-alfabete':
@@ -1658,7 +1687,14 @@ export const renderSectionById = (
         <SectionAlfabete
           highlightTerm={highlightTerm}
           searchBar={searchBar}
-          onGoHome={onGoHome}
+        />
+      );
+    case 'sec-dictionar':
+      return (
+        <SectionDictionar
+          highlightTerm={highlightTerm}
+          searchBar={searchBar}
+          onNavigateToEntry={onNavigateToEntry}
         />
       );
     default:

@@ -87,7 +87,7 @@ const GRILA_SOURCES: Record<number, GrilaSourceLocation> = {
 };
 
 export function getGrilaQuestionSource(id: number): GrilaSourceLocation {
-  return GRILA_SOURCES[id] ?? { sectionId: 'sec-all' };
+  return GRILA_SOURCES[id] ?? { sectionId: 'sec-teritoriu' };
 }
 
 export const GRILA_TEST_QUESTIONS: GrilaQuestion[] = [
