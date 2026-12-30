@@ -132,6 +132,9 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     [questions]
   );
 
+  const questionsRef = useRef<GrilaQuestion[]>(questions);
+  questionsRef.current = questions;
+
   const [phase, setPhase] = useState<TestPhase>('ready');
   const [secondsLeft, setSecondsLeft] = useState<number>(
     () => estimateTestMinutes(questions) * 60
@@ -168,15 +171,17 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
 
   useEffect(() => {
     if (resetNonce === 0) return;
-    setQuestions((prev) => shuffleArray(prev));
+    const reshuffled = shuffleArray(questionsRef.current);
+    const mins = estimateTestMinutes(reshuffled);
+    setQuestions(reshuffled);
     setSelections({});
     setPhase('ready');
-    setSecondsLeft(estimatedMinutes * 60);
+    setSecondsLeft(mins * 60);
     setEndReason('normal');
     setLimitWarningId(null);
     setPendingInternalAction(null);
     bucketCursorRef.current = { full: 0, partial: 0, zero: 0 };
-  }, [resetNonce, estimatedMinutes]);
+  }, [resetNonce]);
 
   useEffect(() => {
     if (phase !== 'running') return;
@@ -246,7 +251,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
   };
 
   const executeReplayTest = () => {
-    const reshuffled = shuffleArray(questions);
+    const reshuffled = shuffleArray(questionsRef.current);
     const mins = estimateTestMinutes(reshuffled);
     setQuestions(reshuffled);
     setSelections({});
