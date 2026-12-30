@@ -1,18 +1,3 @@
-Skip to main content
-Playground
-189,687 tokens
-
-poți să reiei fiecare cod separat pentru copiere ușoară și integrală? eu nu văd separarea între ele, ci pare un cod unic ff lung, de aceea am întrebat. poate e relevant: modificările cerute treb să apară în githubul aferent, atașat unui buton dintr-un site restricționat unor cititori
-8:36 AM
-Perfect, faptul că proiectul este pe GitHub face totul și mai simplu: poți actualiza fișierele chiar din browser, pe github.com, fără să instalezi nimic pe calculator.
-Îți trimit câte un singur fișier pe mesaj (5 mesaje în total), ca să poți folosi direct butonul de Copy din colțul blocului de cod și să nu se mai încurce între ele.
-Cum faci pe GitHub pentru fiecare fișier:
-Deschide repository-ul tău pe github.com și intră la calea indicată (de ex. folderul src, apoi fișierul index.css).
-Apasă pe iconița creion (✏️ Edit this file) din dreapta sus.
-Dă click în cod, apasă Ctrl+A, apoi Delete, apoi lipește (Ctrl+V) codul copiat de aici.
-Apasă butonul verde Commit changes... (sus în dreapta).
-Fișierul 1 din 5: src/index.css
-CSS
 @import "tailwindcss";
 @custom-variant dark (&:where(.dark, .dark *));
 
