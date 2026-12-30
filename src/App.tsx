@@ -1,5 +1,13 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUp, Moon, Sun, Presentation } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowUp,
+  Moon,
+  Sun,
+  Presentation,
+  Lock,
+  AlertTriangle,
+} from 'lucide-react';
 import {
   CanvasMode,
   DICTIONAR_NAV_ITEM,
@@ -126,7 +134,22 @@ export default function App() {
   const [isUnlocked, setIsUnlocked] = useState<boolean>(() =>
     hasValidAccessSession()
   );
+
+  // Stare pentru blocarea butoanelor de sus în timpul testului
+  const [isTestInProgress, setIsTestInProgress] = useState<boolean>(false);
+  const [pendingTestNavAction, setPendingTestNavAction] = useState<
+    (() => void) | null
+  >(null);
+  const [testResetNonce, setTestResetNonce] = useState<number>(0);
+
+  // Stare pentru confirmarea ieșirii din pagina Joacă
+  const [isJoacaMidRound, setIsJoacaMidRound] = useState<boolean>(false);
+  const [confirmJoacaExitOpen, setConfirmJoacaExitOpen] =
+    useState<boolean>(false);
+
   const pendingDictJumpRef = useRef<DictionaryEntry | null>(null);
+
+  const topNavLocked = activeSection === 'sec-test-grila' && isTestInProgress;
 
   const exitProjectionImmediately = () => {
     document.documentElement.classList.remove('projection-mode');
@@ -161,7 +184,6 @@ export default function App() {
     }
   }, [isProjection]);
 
-  // Ensure pressing physical Escape OR exiting fullscreen resets expanded state immediately
   useEffect(() => {
     const handleFullscreenChange = () => {
       if (!document.fullscreenElement) {
@@ -248,13 +270,12 @@ export default function App() {
     };
   }, []);
 
-  // Scroll smoothly to exact passage after navigating from a Dicționar word link
   useEffect(() => {
     const pending = pendingDictJumpRef.current;
     if (!pending || activeSection !== pending.targetSection) return;
     pendingDictJumpRef.current = null;
 
-    window.requestAnimationFrame(() => {
+    const timerId = window.setTimeout(() => {
       window.requestAnimationFrame(() => {
         const matched = findAndFlashContextNode(
           pending.matchText,
@@ -269,12 +290,17 @@ export default function App() {
           }
         }
       });
-    });
+    }, 60);
+
+    return () => window.clearTimeout(timerId);
   }, [activeSection, dictHighlight]);
 
   const handleGoHome = () => {
     setActiveSection(null);
     setDictHighlight('');
+    setIsTestInProgress(false);
+    setIsJoacaMidRound(false);
+    setConfirmJoacaExitOpen(false);
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('sectiune');
@@ -288,9 +314,20 @@ export default function App() {
 
   const handleSelectSection = (
     sectionId: SectionId,
-    options?: { scrollToContent?: boolean; subAnchor?: string; keepDictHighlight?: boolean }
+    options?: {
+      scrollToContent?: boolean;
+      subAnchor?: string;
+      keepDictHighlight?: boolean;
+    }
   ) => {
     setActiveSection(sectionId);
+    if (sectionId !== 'sec-test-grila') {
+      setIsTestInProgress(false);
+    }
+    if (sectionId !== 'sec-joaca') {
+      setIsJoacaMidRound(false);
+      setConfirmJoacaExitOpen(false);
+    }
     if (!options?.keepDictHighlight) {
       setDictHighlight('');
     }
@@ -324,6 +361,30 @@ export default function App() {
         });
       });
     }
+  };
+
+  const guardTopNav = (action: () => void) => {
+    if (topNavLocked) {
+      setPendingTestNavAction(() => action);
+      return;
+    }
+    action();
+  };
+
+  const handleConfirmLeaveTest = () => {
+    const action = pendingTestNavAction;
+    setPendingTestNavAction(null);
+    setIsTestInProgress(false);
+    setTestResetNonce((n) => n + 1);
+    action?.();
+  };
+
+  const handleRequestExitJoaca = () => {
+    if (isJoacaMidRound) {
+      setConfirmJoacaExitOpen(true);
+      return;
+    }
+    handleGoHome();
   };
 
   const handleNavigateFromDictionary = (entry: DictionaryEntry) => {
@@ -385,7 +446,8 @@ export default function App() {
     }, []);
   }, [searchQuery]);
 
-  const effectiveHighlight = searchQuery.trim().length >= 2 ? searchQuery : dictHighlight;
+  const effectiveHighlight =
+    searchQuery.trim().length >= 2 ? searchQuery : dictHighlight;
 
   const printNotice = (
     <div className="print-only-notice" role="alert">
@@ -414,7 +476,10 @@ export default function App() {
       // Ignore storage errors
     }
     try {
-      if (!document.fullscreenElement && document.documentElement.requestFullscreen) {
+      if (
+        !document.fullscreenElement &&
+        document.documentElement.requestFullscreen
+      ) {
         document.documentElement.requestFullscreen().catch(() => {});
       }
     } catch {
@@ -428,7 +493,9 @@ export default function App() {
         type="button"
         onClick={handleToggleProjection}
         aria-pressed={isProjection}
-        aria-label={isProjection ? 'Revino la dimensiunea normală' : 'Mod proiecție'}
+        aria-label={
+          isProjection ? 'Revino la dimensiunea normală' : 'Mod proiecție'
+        }
         title={isProjection ? 'Revino la dimensiunea normală' : 'Mod proiecție'}
         className={`h-8 inline-flex items-center justify-center rounded-lg border transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] ${
           isProjection
@@ -447,7 +514,9 @@ export default function App() {
         type="button"
         onClick={() => setIsDark((prev) => !prev)}
         aria-pressed={isDark}
-        aria-label={isDark ? 'Comută la modul luminos' : 'Comută la modul nocturn'}
+        aria-label={
+          isDark ? 'Comută la modul luminos' : 'Comută la modul nocturn'
+        }
         title={isDark ? 'Mod luminos' : 'Mod nocturn'}
         className="h-8 p-0.5 inline-flex items-center gap-0.5 rounded-full bg-white/15 border border-white/30 hover:bg-white/22 transition-colors shrink-0 cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5]"
       >
@@ -492,274 +561,461 @@ export default function App() {
 
   return (
     <>
-    <div className="no-print min-h-screen w-full flex flex-col bg-[#FBF9F5] dark:bg-[#12100E] text-stone-900 dark:text-[#F3EFE7] overflow-x-hidden transition-colors">
-      {/* Editorial Header */}
-      <header className="bg-gradient-to-br from-[#2B1D22] via-[#581E28] to-[#7C2A36] dark:from-[#1A1416] dark:via-[#2B161C] dark:to-[#3E1C25] text-[#FFFAF2] border-b-2 border-[#B07D2B] dark:border-[#9A6F28]">
-        <div className="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-3.5">
-          {activeSection === null ? (
-            <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[6.25rem_1fr_6.25rem] items-center gap-x-2 gap-y-2.5">
-              <div className="hidden sm:block" aria-hidden="true" />
-              <h1 className="min-w-0 text-center whitespace-nowrap text-[clamp(0.72rem,2.95vw,1.9rem)] font-semibold tracking-tight text-[#FFFAF2] leading-tight">
-                Originea și evoluția limbii române (OLR)
-              </h1>
-              <div className="flex justify-end">{headerRightIcons}</div>
+      <div className="no-print min-h-screen w-full flex flex-col bg-[#FBF9F5] dark:bg-[#12100E] text-stone-900 dark:text-[#F3EFE7] overflow-x-hidden transition-colors">
+        <header className="bg-gradient-to-br from-[#2B1D22] via-[#581E28] to-[#7C2A36] dark:from-[#1A1416] dark:via-[#2B161C] dark:to-[#3E1C25] text-[#FFFAF2] border-b-2 border-[#B07D2B] dark:border-[#9A6F28]">
+          <div className="app-container max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-3.5">
+            {activeSection === null ? (
+              <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[6.25rem_1fr_6.25rem] items-center gap-x-2 gap-y-2.5">
+                <div className="hidden sm:block" aria-hidden="true" />
+                <h1 className="min-w-0 text-center whitespace-nowrap text-[clamp(0.72rem,2.95vw,1.9rem)] font-semibold tracking-tight text-[#FFFAF2] leading-tight">
+                  Originea și evoluția limbii române (OLR)
+                </h1>
+                <div className="flex justify-end">{headerRightIcons}</div>
 
-              <div className="hidden sm:block" aria-hidden="true" />
-              <div className="min-w-0 flex justify-center">
-                <SectionSearchBar
-                  query={searchQuery}
-                  onChange={(val) => {
-                    setSearchQuery(val);
-                    if (val) setDictHighlight('');
-                  }}
-                />
+                <div className="hidden sm:block" aria-hidden="true" />
+                <div className="min-w-0 flex justify-center">
+                  <SectionSearchBar
+                    query={searchQuery}
+                    onChange={(val) => {
+                      setSearchQuery(val);
+                      if (val) setDictHighlight('');
+                    }}
+                  />
+                </div>
+                <div className="hidden sm:block" aria-hidden="true" />
               </div>
-              <div className="hidden sm:block" aria-hidden="true" />
-            </div>
-          ) : activeSection === 'sec-joaca' ? (
-            <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[6.25rem_1fr_6.25rem] items-center gap-x-2">
-              <div className="hidden sm:block" aria-hidden="true" />
-              <h1 className="min-w-0 text-center whitespace-normal [text-wrap:balance] text-[clamp(0.95rem,3vw,1.55rem)] font-semibold tracking-tight text-[#F5E1BE] leading-tight">
-                Petrecerea cuvintelor: hai la joacă, nu la ascultare!
-              </h1>
-              <div className="flex justify-end">{headerRightIcons}</div>
-            </div>
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={handleGoHome}
-                aria-label="Originea și evoluția limbii române — Acasă"
-                title="Înapoi la pagina principală"
-                className="text-base sm:text-lg font-semibold tracking-wide text-[#FFFAF2] hover:text-[#F5E1BE] whitespace-nowrap shrink-0 transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] rounded px-1"
-              >
-                OLR
-              </button>
+            ) : activeSection === 'sec-joaca' ? (
+              <div className="grid grid-cols-[1fr_auto] sm:grid-cols-[6.25rem_1fr_6.25rem] items-center gap-x-2">
+                <div className="hidden sm:block" aria-hidden="true" />
+                <h1 className="min-w-0 text-center whitespace-normal [text-wrap:balance] text-[clamp(0.95rem,3vw,1.55rem)] font-semibold tracking-tight text-[#F5E1BE] leading-tight">
+                  Petrecerea cuvintelor: hai la joacă, nu la ascultare!
+                </h1>
+                <div className="flex justify-end">{headerRightIcons}</div>
+              </div>
+            ) : (
+              <div className="flex items-center justify-between gap-2">
+                <button
+                  type="button"
+                  onClick={() => guardTopNav(handleGoHome)}
+                  aria-disabled={topNavLocked}
+                  aria-label="Originea și evoluția limbii române — Acasă"
+                  title={
+                    topNavLocked
+                      ? 'Blocat în timpul testului'
+                      : 'Înapoi la pagina principală'
+                  }
+                  className={`inline-flex items-center gap-1 text-base sm:text-lg font-semibold tracking-wide text-[#FFFAF2] hover:text-[#F5E1BE] whitespace-nowrap shrink-0 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8D5B5] rounded px-1 ${
+                    topNavLocked
+                      ? 'opacity-65 cursor-not-allowed'
+                      : 'cursor-pointer'
+                  }`}
+                >
+                  {topNavLocked && (
+                    <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>OLR</span>
+                </button>
 
-              {activeSection !== 'sec-test-grila' && (
-                <SectionSearchBar
+                {activeSection !== 'sec-test-grila' && (
+                  <SectionSearchBar
+                    query={searchQuery}
+                    onChange={(val) => {
+                      setSearchQuery(val);
+                      if (val) setDictHighlight('');
+                    }}
+                    compact
+                  />
+                )}
+
+                {headerRightIcons}
+              </div>
+            )}
+
+            {activeSection !== 'sec-test-grila' &&
+              activeSection !== 'sec-joaca' &&
+              searchResults !== null && (
+                <SearchResultsPanel
                   query={searchQuery}
-                  onChange={(val) => {
-                    setSearchQuery(val);
-                    if (val) setDictHighlight('');
-                  }}
-                  compact
+                  results={searchResults}
+                  onClear={() => setSearchQuery('')}
+                  onSelectResult={(secId, anchorId) =>
+                    handleSelectSection(secId, {
+                      scrollToContent: true,
+                      subAnchor: anchorId,
+                    })
+                  }
                 />
               )}
+          </div>
+        </header>
 
-              {headerRightIcons}
+        {activeSection !== null && activeSection !== 'sec-joaca' && (
+          <nav
+            aria-label="Secțiuni tematice"
+            className="bg-white dark:bg-[#1A1715] border-b border-stone-200 dark:border-[#36302B] transition-colors"
+          >
+            <div className="app-container max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2">
+              <div className="mb-1.5 flex items-center justify-center">
+                <button
+                  type="button"
+                  aria-disabled={topNavLocked}
+                  onClick={() =>
+                    guardTopNav(() =>
+                      handleSelectSection(DICTIONAR_NAV_ITEM.id, {
+                        scrollToContent: true,
+                      })
+                    )
+                  }
+                  className={`nav-section-btn inline-flex items-center gap-1.5 px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5C63] ${
+                    topNavLocked
+                      ? 'opacity-60 cursor-not-allowed'
+                      : 'cursor-pointer'
+                  } ${
+                    activeSection === DICTIONAR_NAV_ITEM.id
+                      ? 'bg-[#1F5C63] dark:bg-[#27757E] border-[#1F5C63] dark:border-[#27757E] text-white'
+                      : 'bg-[#EAF4F5] dark:bg-[#17292B] border-[#B3D2D6] dark:border-[#2E595F] text-[#1F5C63] dark:text-[#7CC4CB] hover:bg-[#DAECEE] dark:hover:bg-[#1D3538]'
+                  }`}
+                >
+                  {topNavLocked && (
+                    <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{DICTIONAR_NAV_ITEM.shortLabel}</span>
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 grid-flow-col grid-rows-4 gap-1.5">
+                {NAV_ITEMS.slice(0, 8).map((item) => {
+                  const isActive = activeSection === item.id;
+                  const baseBtn = `nav-section-btn w-full min-w-0 px-2.5 py-1.5 text-center flex items-center justify-center gap-1 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors whitespace-normal leading-snug touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635] ${
+                    topNavLocked
+                      ? 'opacity-60 cursor-not-allowed'
+                      : 'cursor-pointer'
+                  }`;
+
+                  const stateClasses = item.isUtility
+                    ? isActive
+                      ? 'bg-[#9B6B1E] dark:bg-[#B07D2B] border-[#9B6B1E] dark:border-[#B07D2B] text-white'
+                      : 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D]'
+                    : isActive
+                      ? 'bg-[#8B2635] dark:bg-[#A63344] border-[#8B2635] dark:border-[#A63344] text-white'
+                      : 'bg-[#FBF9F5] dark:bg-[#24201D] border-stone-200 dark:border-[#3A332E] text-stone-800 dark:text-[#EDE7DC] hover:border-[#8B2635] dark:hover:border-[#D97A88] hover:bg-[#FBF2F3] dark:hover:bg-[#331E22] hover:text-[#681925] dark:hover:text-[#EDA3AE]';
+
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-disabled={topNavLocked}
+                      onClick={() =>
+                        guardTopNav(() =>
+                          handleSelectSection(item.id, { scrollToContent: true })
+                        )
+                      }
+                      className={`${baseBtn} ${stateClasses}`}
+                    >
+                      {topNavLocked && (
+                        <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{item.shortLabel}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
+                {NAV_ITEMS.slice(8).map((item) => {
+                  const isActive = activeSection === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      aria-disabled={topNavLocked}
+                      onClick={() =>
+                        guardTopNav(() =>
+                          handleSelectSection(item.id, { scrollToContent: true })
+                        )
+                      }
+                      className={`nav-section-btn inline-flex items-center gap-1.5 px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B07D2B] ${
+                        topNavLocked
+                          ? 'opacity-65 cursor-not-allowed'
+                          : 'cursor-pointer'
+                      } ${
+                        isActive
+                          ? 'bg-[#9B6B1E] dark:bg-[#B07D2B] border-[#9B6B1E] dark:border-[#B07D2B] text-white'
+                          : 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D]'
+                      }`}
+                    >
+                      {topNavLocked && (
+                        <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                      )}
+                      <span>{item.shortLabel}</span>
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  aria-disabled={topNavLocked}
+                  onClick={() =>
+                    guardTopNav(() =>
+                      handleSelectSection(JOACA_NAV_ITEM.id, {
+                        scrollToContent: true,
+                      })
+                    )
+                  }
+                  className={`nav-section-btn inline-flex items-center gap-1.5 px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D5E36] ${
+                    topNavLocked
+                      ? 'opacity-60 cursor-not-allowed'
+                      : 'cursor-pointer'
+                  } ${
+                    activeSection === JOACA_NAV_ITEM.id
+                      ? 'bg-[#1D5E36] dark:bg-[#267845] border-[#1D5E36] dark:border-[#267845] text-white'
+                      : 'bg-[#EEF6F0] dark:bg-[#16291D] border-[#A8D1B5] dark:border-[#2E5D3D] text-[#1D5E36] dark:text-[#7CE0A0] hover:bg-[#DCF0E2] dark:hover:bg-[#1D3626]'
+                  }`}
+                >
+                  {topNavLocked && (
+                    <Lock className="w-3 h-3 shrink-0" aria-hidden="true" />
+                  )}
+                  <span>{JOACA_NAV_ITEM.shortLabel}</span>
+                </button>
+              </div>
             </div>
-          )}
+          </nav>
+        )}
 
-          {activeSection !== 'sec-test-grila' &&
-            activeSection !== 'sec-joaca' &&
-            searchResults !== null && (
-            <SearchResultsPanel
-              query={searchQuery}
-              results={searchResults}
-              onClear={() => setSearchQuery('')}
-              onSelectResult={(secId, anchorId) =>
-                handleSelectSection(secId, {
-                  scrollToContent: true,
-                  subAnchor: anchorId,
-                })
+        <main
+          className={`app-container flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 ${
+            activeSection === 'sec-joaca' ? 'joaca-main' : ''
+          }`}
+        >
+          {activeSection === null ? (
+            <HomeLanding
+              onSelectSection={(secId) =>
+                handleSelectSection(secId, { scrollToContent: true })
               }
             />
+          ) : (
+            <div id="content-stage" className="scroll-mt-8">
+              {activeSection === 'sec-quiz' ? (
+                <QuizPanel
+                  onJumpToSection={(secId) =>
+                    handleSelectSection(secId, { scrollToContent: true })
+                  }
+                />
+              ) : activeSection === 'sec-test-grila' ? (
+                <GrilaTestPanel
+                  onJumpToPassage={handleJumpToPassage}
+                  onTestInProgressChange={setIsTestInProgress}
+                  resetNonce={testResetNonce}
+                />
+              ) : activeSection === 'sec-joaca' ? (
+                <GamesPanel
+                  onJumpToPassage={handleJumpToPassage}
+                  onMidRoundChange={setIsJoacaMidRound}
+                />
+              ) : (
+                renderSectionById(
+                  activeSection,
+                  effectiveHighlight,
+                  activeSection === 'sec-teritoriu' ||
+                    activeSection === 'sec-straturi' ||
+                    activeSection === 'sec-parasirea' ? (
+                    <InteractiveCanvas
+                      mode={canvasMode}
+                      allowMapMode={activeSection === 'sec-teritoriu'}
+                      allowStrataMode={activeSection === 'sec-straturi'}
+                      allowTimelineMode={
+                        activeSection === 'sec-teritoriu' ||
+                        activeSection === 'sec-parasirea'
+                      }
+                      isDark={isDark}
+                      onModeChange={setCanvasMode}
+                      onSelectSection={(secId, subAnchor) =>
+                        handleSelectSection(secId, {
+                          scrollToContent: true,
+                          subAnchor,
+                        })
+                      }
+                    />
+                  ) : undefined,
+                  undefined,
+                  handleNavigateFromDictionary
+                )
+              )}
+            </div>
           )}
-        </div>
-      </header>
+        </main>
 
-      {/* Compact Section Navigation Toolbar (hidden in Joacă) */}
-      {activeSection !== null && activeSection !== 'sec-joaca' && (
-        <nav
-          aria-label="Secțiuni tematice"
-          className="bg-white dark:bg-[#1A1715] border-b border-stone-200 dark:border-[#36302B] transition-colors"
-        >
-          <div className="app-container max-w-7xl mx-auto px-3.5 sm:px-6 lg:px-8 py-2">
-            <div className="mb-1.5 flex items-center justify-center">
-              <button
-                type="button"
-                onClick={() =>
-                  handleSelectSection(DICTIONAR_NAV_ITEM.id, {
-                    scrollToContent: true,
-                  })
-                }
-                className={`nav-section-btn px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1F5C63] ${
-                  activeSection === DICTIONAR_NAV_ITEM.id
-                    ? 'bg-[#1F5C63] dark:bg-[#27757E] border-[#1F5C63] dark:border-[#27757E] text-white'
-                    : 'bg-[#EAF4F5] dark:bg-[#17292B] border-[#B3D2D6] dark:border-[#2E595F] text-[#1F5C63] dark:text-[#7CC4CB] hover:bg-[#DAECEE] dark:hover:bg-[#1D3538]'
-                }`}
+        {/* Modal avertizare părăsire/restartare test din butoanele de sus */}
+        {pendingTestNavAction && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="test-lock-warn-title"
+            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4"
+          >
+            <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#1C1917] border border-[#DFC088] dark:border-[#6A5127] p-5 sm:p-6 shadow-xl space-y-4 text-center">
+              <AlertTriangle
+                className="w-9 h-9 mx-auto text-[#B07D2B] dark:text-[#ECC781]"
+                aria-hidden="true"
+              />
+              <h3
+                id="test-lock-warn-title"
+                className="text-lg font-semibold text-stone-900 dark:text-[#F5F1EA]"
               >
-                {DICTIONAR_NAV_ITEM.shortLabel}
-              </button>
+                Atenție — test în desfășurare
+              </h3>
+              <p className="text-[15px] text-stone-700 dark:text-[#D4CCC0] leading-relaxed">
+                Butoanele de sus nu sunt accesibile în timpul testului. Dacă
+                continui, punctajul obținut până acum se va pierde, iar testul
+                se va restarta.
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setPendingTestNavAction(null)}
+                  className="nav-section-btn px-4 py-2 text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#24201D] text-stone-800 dark:text-[#EDE7DC] hover:border-[#1F5C63] transition-colors cursor-pointer"
+                >
+                  Rămân în test
+                </button>
+                <button
+                  type="button"
+                  onClick={handleConfirmLeaveTest}
+                  className="nav-section-btn px-4 py-2 text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] transition-colors cursor-pointer"
+                >
+                  Resetează testul și continuă
+                </button>
+              </div>
             </div>
-
-            <div className="grid grid-cols-2 grid-flow-col grid-rows-4 gap-1.5">
-              {NAV_ITEMS.slice(0, 8).map((item) => {
-                const isActive = activeSection === item.id;
-                const baseBtn =
-                  'nav-section-btn w-full min-w-0 px-2.5 py-1.5 text-center flex items-center justify-center text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors whitespace-normal leading-snug cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8B2635]';
-
-                const stateClasses = item.isUtility
-                  ? isActive
-                    ? 'bg-[#9B6B1E] dark:bg-[#B07D2B] border-[#9B6B1E] dark:border-[#B07D2B] text-white'
-                    : 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D]'
-                  : isActive
-                    ? 'bg-[#8B2635] dark:bg-[#A63344] border-[#8B2635] dark:border-[#A63344] text-white'
-                    : 'bg-[#FBF9F5] dark:bg-[#24201D] border-stone-200 dark:border-[#3A332E] text-stone-800 dark:text-[#EDE7DC] hover:border-[#8B2635] dark:hover:border-[#D97A88] hover:bg-[#FBF2F3] dark:hover:bg-[#331E22] hover:text-[#681925] dark:hover:text-[#EDA3AE]';
-
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() =>
-                      handleSelectSection(item.id, { scrollToContent: true })
-                    }
-                    className={`${baseBtn} ${stateClasses}`}
-                  >
-                    {item.shortLabel}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="mt-1.5 flex flex-wrap items-center justify-center gap-2">
-              {NAV_ITEMS.slice(8).map((item) => {
-                const isActive = activeSection === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() =>
-                      handleSelectSection(item.id, { scrollToContent: true })
-                    }
-                    className={`nav-section-btn px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B07D2B] ${
-                      isActive
-                        ? 'bg-[#9B6B1E] dark:bg-[#B07D2B] border-[#9B6B1E] dark:border-[#B07D2B] text-white'
-                        : 'bg-[#FBF3E2] dark:bg-[#2B2317] border-[#DFC088] dark:border-[#6A5127] text-[#6B470C] dark:text-[#F0CF8E] hover:bg-[#F5E7C8] dark:hover:bg-[#382D1D]'
-                    }`}
-                  >
-                    {item.shortLabel}
-                  </button>
-                );
-              })}
-              <button
-                type="button"
-                onClick={() =>
-                  handleSelectSection(JOACA_NAV_ITEM.id, {
-                    scrollToContent: true,
-                  })
-                }
-                className={`nav-section-btn px-5 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border transition-colors cursor-pointer touch-manipulation focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1D5E36] ${
-                  activeSection === JOACA_NAV_ITEM.id
-                    ? 'bg-[#1D5E36] dark:bg-[#267845] border-[#1D5E36] dark:border-[#267845] text-white'
-                    : 'bg-[#EEF6F0] dark:bg-[#16291D] border-[#A8D1B5] dark:border-[#2E5D3D] text-[#1D5E36] dark:text-[#7CE0A0] hover:bg-[#DCF0E2] dark:hover:bg-[#1D3626]'
-                }`}
-              >
-                {JOACA_NAV_ITEM.shortLabel}
-              </button>
-            </div>
-          </div>
-        </nav>
-      )}
-
-      {/* Main Workspace */}
-      <main className="app-container flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6">
-        {activeSection === null ? (
-          <HomeLanding
-            onSelectSection={(secId) =>
-              handleSelectSection(secId, { scrollToContent: true })
-            }
-          />
-        ) : (
-          <div id="content-stage" className="scroll-mt-8">
-            {activeSection === 'sec-quiz' ? (
-              <QuizPanel
-                onJumpToSection={(secId) =>
-                  handleSelectSection(secId, { scrollToContent: true })
-                }
-              />
-            ) : activeSection === 'sec-test-grila' ? (
-              <GrilaTestPanel
-                onJumpToSection={(secId, subAnchor) =>
-                  handleSelectSection(secId, {
-                    scrollToContent: true,
-                    subAnchor,
-                  })
-                }
-              />
-            ) : activeSection === 'sec-joaca' ? (
-              <GamesPanel
-                onJumpToPassage={handleJumpToPassage}
-                onExitToApp={handleGoHome}
-              />
-            ) : (
-              renderSectionById(
-                activeSection,
-                effectiveHighlight,
-                activeSection === 'sec-teritoriu' ||
-                  activeSection === 'sec-straturi' ||
-                  activeSection === 'sec-parasirea' ? (
-                  <InteractiveCanvas
-                    mode={canvasMode}
-                    allowMapMode={activeSection === 'sec-teritoriu'}
-                    allowStrataMode={activeSection === 'sec-straturi'}
-                    allowTimelineMode={
-                      activeSection === 'sec-teritoriu' ||
-                      activeSection === 'sec-parasirea'
-                    }
-                    isDark={isDark}
-                    onModeChange={setCanvasMode}
-                    onSelectSection={(secId, subAnchor) =>
-                      handleSelectSection(secId, {
-                        scrollToContent: true,
-                        subAnchor,
-                      })
-                    }
-                  />
-                ) : undefined,
-                undefined,
-                handleNavigateFromDictionary
-              )
-            )}
           </div>
         )}
-      </main>
 
-      {/* Single Floating Sus Button (instant jump to top navigation buttons) */}
-      {activeSection !== null && (
-        <div
-          aria-label="Navigare rapidă"
-          className="no-print fixed bottom-4 right-3.5 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end"
-        >
-          <button
-            type="button"
-            onClick={() => {
-              window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-              document.documentElement.scrollTop = 0;
-              document.body.scrollTop = 0;
-            }}
-            aria-label="Sus"
-            title="Mergi sus"
-            className="floating-nav-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] font-semibold rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+        {/* Modal confirmare ieșire din pagina Joacă în timpul unei runde active */}
+        {confirmJoacaExitOpen && isJoacaMidRound && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="joaca-exit-warn-title"
+            className="no-print fixed inset-0 z-50 flex items-center justify-center bg-black/55 px-4"
           >
-            <ArrowUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-            <span>Sus</span>
-          </button>
-        </div>
-      )}
+            <div className="w-full max-w-md rounded-xl bg-white dark:bg-[#1C1917] border border-[#DFC088] dark:border-[#6A5127] p-5 sm:p-6 shadow-xl space-y-4 text-center">
+              <AlertTriangle
+                className="w-9 h-9 mx-auto text-[#B07D2B] dark:text-[#ECC781]"
+                aria-hidden="true"
+              />
+              <h3
+                id="joaca-exit-warn-title"
+                className="text-lg font-semibold text-stone-900 dark:text-[#F5F1EA]"
+              >
+                Ieșire din rundă
+              </h3>
+              <p className="text-[15px] text-stone-700 dark:text-[#D4CCC0] leading-relaxed">
+                Dacă ieși acum, runda începută se pierde și se resetează.
+                Continui?
+              </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setConfirmJoacaExitOpen(false)}
+                  className="nav-section-btn px-4 py-2 text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#24201D] text-stone-800 dark:text-[#EDE7DC] hover:border-[#1F5C63] transition-colors cursor-pointer"
+                >
+                  Rămân în joc
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGoHome}
+                  className="nav-section-btn px-4 py-2 text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] transition-colors cursor-pointer"
+                >
+                  Spre lecții
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
-      <footer
-        className={`app-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 text-center ${
-          activeSection !== null ? 'pb-20 sm:pb-10' : 'pb-6'
-        }`}
-      >
-        <p className="text-[11px] sm:text-xs text-stone-500 dark:text-[#9A9185] leading-relaxed text-center">
-          Material educațional cu acces rezervat clasei · Redistribuirea neautorizată este interzisă.
-        </p>
-      </footer>
-    </div>
-    {printNotice}
+        {/* Butoane flotante: pe pagina Joacă sunt verticale în extreme (nu acoperă textul) pe același rând */}
+        {activeSection === 'sec-joaca' ? (
+          <>
+            <div
+              aria-label="Înapoi la lecții"
+              className="no-print fixed bottom-4 left-1.5 sm:bottom-6 sm:left-2.5 z-40"
+            >
+              <button
+                type="button"
+                onClick={handleRequestExitJoaca}
+                aria-label="Spre lecții"
+                title="Spre lecții"
+                className="floating-nav-btn w-8 py-2.5 px-1 flex flex-col items-center justify-center gap-1.5 rounded-full bg-[#1D5E36] dark:bg-[#267845] text-white border border-[#A8D1B5]/50 shadow-md hover:bg-[#144426] dark:hover:bg-[#1D5E36] transition-colors cursor-pointer touch-manipulation"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="joaca-vertical-text text-[12px] font-semibold leading-none whitespace-nowrap">
+                  Spre lecții
+                </span>
+              </button>
+            </div>
+
+            <div
+              aria-label="Navigare rapidă"
+              className="no-print fixed bottom-4 right-1.5 sm:bottom-6 sm:right-2.5 z-40"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  window.scrollTo({
+                    top: 0,
+                    behavior: 'instant' as ScrollBehavior,
+                  });
+                  document.documentElement.scrollTop = 0;
+                  document.body.scrollTop = 0;
+                }}
+                aria-label="Sus"
+                title="Mergi sus"
+                className="floating-nav-btn w-8 py-2.5 px-1 flex flex-col items-center justify-center gap-1.5 rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+              >
+                <ArrowUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="joaca-vertical-text text-[12px] font-semibold leading-none whitespace-nowrap">
+                  Sus
+                </span>
+              </button>
+            </div>
+          </>
+        ) : (
+          activeSection !== null && (
+            <div
+              aria-label="Navigare rapidă"
+              className="no-print fixed bottom-4 right-3.5 sm:bottom-6 sm:right-6 z-40 flex flex-col items-end"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  window.scrollTo({
+                    top: 0,
+                    behavior: 'instant' as ScrollBehavior,
+                  });
+                  document.documentElement.scrollTop = 0;
+                  document.body.scrollTop = 0;
+                }}
+                aria-label="Sus"
+                title="Mergi sus"
+                className="floating-nav-btn inline-flex items-center gap-1.5 px-3.5 py-1.5 text-[13px] font-semibold rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+              >
+                <ArrowUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span>Sus</span>
+              </button>
+            </div>
+          )
+        )}
+
+        <footer
+          className={`app-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 text-center ${
+            activeSection !== null ? 'pb-20 sm:pb-10' : 'pb-6'
+          }`}
+        >
+          <p className="text-[11px] sm:text-xs text-stone-500 dark:text-[#9A9185] leading-relaxed text-center">
+            Material educațional cu acces rezervat clasei · Redistribuirea
+            neautorizată este interzisă.
+          </p>
+        </footer>
+      </div>
+      {printNotice}
     </>
   );
 }
