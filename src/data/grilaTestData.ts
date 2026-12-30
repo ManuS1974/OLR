@@ -11,83 +11,559 @@ export interface GrilaQuestion {
 export interface GrilaSourceLocation {
   sectionId: SectionId;
   anchorId?: string;
+  matchText: string;
+  optionMatchTexts?: Partial<
+    Record<number, { anchorId?: string; matchText: string }>
+  >;
 }
 
 const GRILA_SOURCES: Record<number, GrilaSourceLocation> = {
-  1: { sectionId: 'sec-dialecte' },
-  2: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  3: { sectionId: 'sec-cronicari' },
-  4: { sectionId: 'sec-rosetti' },
-  5: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  6: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  7: { sectionId: 'sec-teritoriu' },
-  8: { sectionId: 'sec-parasirea' },
-  9: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  10: { sectionId: 'sec-cronicari' },
-  11: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  12: { sectionId: 'sec-rosetti' },
-  13: { sectionId: 'sec-straturi', anchorId: 'adstrat' },
-  14: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  15: { sectionId: 'sec-dialecte' },
-  16: { sectionId: 'sec-teritoriu' },
-  17: { sectionId: 'sec-straturi', anchorId: 'adstrat' },
-  18: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  19: { sectionId: 'sec-teritoriu' },
-  20: { sectionId: 'sec-teritoriu' },
-  21: { sectionId: 'sec-teritoriu' },
-  22: { sectionId: 'sec-teritoriu' },
-  23: { sectionId: 'sec-teritoriu' },
-  24: { sectionId: 'sec-rosetti' },
-  25: { sectionId: 'sec-rosetti' },
-  26: { sectionId: 'sec-straturi' },
-  27: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  28: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  29: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  30: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  31: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  32: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  33: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  34: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  35: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  36: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  37: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  38: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  39: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  40: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  41: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  42: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  43: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  44: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  45: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  46: { sectionId: 'sec-straturi', anchorId: 'adstrat' },
-  47: { sectionId: 'sec-straturi', anchorId: 'adstrat' },
-  48: { sectionId: 'sec-parasirea' },
-  49: { sectionId: 'sec-parasirea' },
-  50: { sectionId: 'sec-parasirea' },
-  51: { sectionId: 'sec-parasirea' },
-  52: { sectionId: 'sec-parasirea' },
-  53: { sectionId: 'sec-dialecte' },
-  54: { sectionId: 'sec-dialecte' },
-  55: { sectionId: 'sec-dialecte' },
-  56: { sectionId: 'sec-dialecte' },
-  57: { sectionId: 'sec-dialecte' },
-  58: { sectionId: 'sec-dialecte' },
-  59: { sectionId: 'sec-dialecte' },
-  60: { sectionId: 'sec-teritoriu' },
-  61: { sectionId: 'sec-straturi', anchorId: 'substrat' },
-  62: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  63: { sectionId: 'sec-straturi', anchorId: 'strat' },
-  64: { sectionId: 'sec-straturi', anchorId: 'adstrat' },
-  65: { sectionId: 'sec-parasirea' },
-  66: { sectionId: 'sec-dialecte' },
-  67: { sectionId: 'sec-cronicari' },
-  68: { sectionId: 'sec-cronicari' },
-  69: { sectionId: 'sec-cronicari' },
-  70: { sectionId: 'sec-cronicari' },
+  1: {
+    sectionId: 'sec-dialecte',
+    matchText: 'în aspectul său inițial, se formase deja în',
+  },
+  2: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'baci',
+  },
+  3: {
+    sectionId: 'sec-cronicari',
+    matchText: 'De la Râm ne tragem și cu ale lor cuvinte ni-i amestecat graiul.',
+    optionMatchTexts: {
+      0: {
+        matchText:
+          'De la Râm ne tragem și cu ale lor cuvinte ni-i amestecat graiul.',
+      },
+      1: {
+        matchText: 'combătând legendele defăimătoare ale unor interpolatori',
+      },
+    },
+  },
+  4: {
+    sectionId: 'sec-rosetti',
+    matchText: 'egalității între limba română și latină și ignoră substratul',
+  },
+  5: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'Limba română păstrează structura gramaticală din latină',
+    optionMatchTexts: {
+      0: {
+        anchorId: 'strat',
+        matchText: 'Limba română păstrează structura gramaticală din latină',
+      },
+      1: {
+        anchorId: 'strat',
+        matchText: 'Cuvinte panromanice (aprox.',
+      },
+    },
+  },
+  6: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'italiana, franceza și sarda',
+    optionMatchTexts: {
+      0: { anchorId: 'strat', matchText: 'italiana, franceza și sarda' },
+      1: { anchorId: 'strat', matchText: 'ajutor' },
+    },
+  },
+  7: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'Dacia și Dobrogea',
+    optionMatchTexts: {
+      0: { matchText: 'Dacia și Dobrogea' },
+      1: { matchText: 'Moesia Inferioară' },
+    },
+  },
+  8: {
+    sectionId: 'sec-parasirea',
+    matchText: 'ceramică roșie romană, monede emise',
+    optionMatchTexts: {
+      0: { matchText: 'ceramică roșie romană, monede emise' },
+      1: { matchText: 'Sucidava (azi Celei)' },
+    },
+  },
+  9: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: '84–200 de cuvinte',
+  },
+  10: {
+    sectionId: 'sec-cronicari',
+    matchText: 'căci toți dintr-un izvor au ieșit și cură.',
+  },
+  11: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'lana → lână · panem → pâne → pâine',
+    optionMatchTexts: {
+      0: { anchorId: 'strat', matchText: 'lana → lână · panem → pâne → pâine' },
+      1: { anchorId: 'strat', matchText: 'invito → învăț · tibi → ție' },
+    },
+  },
+  12: {
+    sectionId: 'sec-rosetti',
+    matchText: 'proveniența românei din latina populară (vorbită)',
+    optionMatchTexts: {
+      0: { matchText: 'proveniența românei din latina populară (vorbită)' },
+      1: { matchText: 'continuitatea poporului român și a limbii lui' },
+    },
+  },
+  13: {
+    sectionId: 'sec-straturi',
+    anchorId: 'adstrat',
+    matchText: 'bilingvismului slavo-român',
+    optionMatchTexts: {
+      0: { anchorId: 'adstrat', matchText: 'bilingvismului slavo-român' },
+      1: { anchorId: 'adstrat', matchText: 'ÎMPRUMUTATE, NU MOȘTENITE!!' },
+    },
+  },
+  14: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: '90 de cuvinte moștenite',
+    optionMatchTexts: {
+      0: { anchorId: 'substrat', matchText: '90 de cuvinte moștenite' },
+      1: { anchorId: 'substrat', matchText: 'existența consoanei' },
+    },
+  },
+  15: {
+    sectionId: 'sec-dialecte',
+    matchText: 'împart aceeași structură lexico-gramaticală',
+    optionMatchTexts: {
+      0: { matchText: 'împart aceeași structură lexico-gramaticală' },
+      1: { matchText: 'în peninsula Istria (Croația).' },
+    },
+  },
+  16: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'D. Cantemir, Petru Maior, B. P. Hasdeu',
+    optionMatchTexts: {
+      0: { matchText: 'D. Cantemir, Petru Maior, B. P. Hasdeu' },
+      1: { matchText: 'Franz Sulzer, Carol Eder, Johan Engel' },
+    },
+  },
+  17: {
+    sectionId: 'sec-straturi',
+    anchorId: 'adstrat',
+    matchText: 'ÎMPRUMUTATE, NU MOȘTENITE!!',
+  },
+  18: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'nu are sens depreciativ',
+    optionMatchTexts: {
+      0: { anchorId: 'strat', matchText: 'nu are sens depreciativ' },
+      1: { anchorId: 'strat', matchText: 'Cea mai asemănătoare cu latina este' },
+    },
+  },
+  19: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'fluviul nu a constituit o frontieră etnică',
+    optionMatchTexts: {
+      1: { matchText: 'fluviul nu a constituit o frontieră etnică' },
+      2: {
+        matchText: 'favorizat și caracterul unitar de ansamblu al limbii române',
+      },
+    },
+  },
+  20: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'teritoriile dacilor liberi',
+  },
+  21: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'N. Iorga, A. D. Xenopol, Al. Rosetti',
+  },
+  22: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'părăsirii Daciei prin retragerea',
+    optionMatchTexts: {
+      0: { matchText: 'părăsirii Daciei prin retragerea' },
+      1: { matchText: 'migrat în nordul fluviului abia în' },
+    },
+  },
+  23: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'locul formării poporului este și cel al limbii vorbite de acesta',
+  },
+  24: {
+    sectionId: 'sec-rosetti',
+    matchText: 'strămoșii noștri nu au părăsit complet niciodată teritoriul',
+    optionMatchTexts: {
+      0: {
+        matchText: 'strămoșii noștri nu au părăsit complet niciodată teritoriul',
+      },
+      1: {
+        matchText:
+          'din momentul pătrunderii limbii latine în aceste provincii și până în zilele noastre.',
+      },
+    },
+  },
+  25: {
+    sectionId: 'sec-rosetti',
+    matchText: 'Dacia, Panonia de Sud, Dardania, Moesia Superioară',
+  },
+  26: {
+    sectionId: 'sec-straturi',
+    matchText: 'idiom (cod verbal)',
+  },
+  27: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'baci',
+  },
+  28: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'barză',
+  },
+  29: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'a ciupi',
+    optionMatchTexts: {
+      0: { anchorId: 'substrat', matchText: 'a ciupi' },
+      1: { anchorId: 'substrat', matchText: 'ciunt' },
+    },
+  },
+  30: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'Argeș',
+  },
+  31: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'adițiune',
+  },
+  32: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'dezvoltarea vocalei',
+  },
+  33: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'Dioscoride / Discoride, Pseudo-Apuleius',
+    optionMatchTexts: {
+      0: {
+        anchorId: 'substrat',
+        matchText: 'Dioscoride / Discoride, Pseudo-Apuleius',
+      },
+      1: { anchorId: 'substrat', matchText: 'aniarsexe' },
+    },
+  },
+  34: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'Decebalus per Scorilo',
+    optionMatchTexts: {
+      0: { anchorId: 'substrat', matchText: 'Decebalus per Scorilo' },
+      1: {
+        anchorId: 'substrat',
+        matchText: 'interpretată de specialiști și ca inscripție latină',
+      },
+    },
+  },
+  35: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'nu prin influență directă, ci presupunând că ele au existat',
+  },
+  36: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: '40 fac parte din fondul principal al vocabularului',
+  },
+  37: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'proveneau din alte provincii romanizate anterior',
+    optionMatchTexts: {
+      0: {
+        anchorId: 'strat',
+        matchText: 'proveneau din alte provincii romanizate anterior',
+      },
+      1: {
+        anchorId: 'strat',
+        matchText: 'Era vorbită de „clasele mijlocii” în conversația curentă',
+      },
+    },
+  },
+  38: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'Reprezintă varianta riguroasă, cea mai îngrijită a latinei',
+    optionMatchTexts: {
+      0: {
+        anchorId: 'strat',
+        matchText: 'Reprezintă varianta riguroasă, cea mai îngrijită a latinei',
+      },
+      1: {
+        anchorId: 'strat',
+        matchText: 'Moștenesc varianta populară a latinei',
+      },
+    },
+  },
+  39: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'cea mai conservatoare limbă romanică, vorbită în Sardinia',
+  },
+  40: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'vorbită de tot mai puțini locuitori în Elveția',
+    optionMatchTexts: {
+      0: {
+        anchorId: 'strat',
+        matchText: 'vorbită de tot mai puțini locuitori în Elveția',
+      },
+      1: { anchorId: 'strat', matchText: 'Cea mai asemănătoare cu latina este' },
+    },
+  },
+  41: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'se regăsesc, în forme diferite, în toate limbile neolatine',
+    optionMatchTexts: {
+      0: {
+        anchorId: 'strat',
+        matchText:
+          'se regăsesc, în forme diferite, în toate limbile neolatine',
+      },
+      1: { anchorId: 'strat', matchText: 'apă' },
+    },
+  },
+  42: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'Unele dintre acestea se mai folosesc doar în anumite regiuni',
+    optionMatchTexts: {
+      0: {
+        anchorId: 'strat',
+        matchText:
+          'Unele dintre acestea se mai folosesc doar în anumite regiuni',
+      },
+      1: { anchorId: 'strat', matchText: 'ajutor' },
+    },
+  },
+  43: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'accentuat în poziție nazală',
+    optionMatchTexts: {
+      0: { anchorId: 'strat', matchText: 'accentuat în poziție nazală' },
+      1: {
+        anchorId: 'strat',
+        matchText: 'moștenite în română (nu împrumutate!!)',
+      },
+    },
+  },
+  44: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'sunetul „dz” a dispărut complet din româna literară',
+  },
+  45: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'invito → învăț · tibi → ție',
+  },
+  46: {
+    sectionId: 'sec-straturi',
+    anchorId: 'adstrat',
+    matchText: 'bilingvismului slavo-român',
+  },
+  47: {
+    sectionId: 'sec-straturi',
+    anchorId: 'adstrat',
+    matchText: 'clește',
+  },
+  48: {
+    sectionId: 'sec-parasirea',
+    matchText: '165 de ani de colonizare sistematică, oficială (106–271)',
+  },
+  49: {
+    sectionId: 'sec-parasirea',
+    matchText: 'mutând armata și administrația la sudul Dunării',
+  },
+  50: {
+    sectionId: 'sec-parasirea',
+    matchText: 'Sucidava (azi Celei)',
+  },
+  51: {
+    sectionId: 'sec-parasirea',
+    matchText: 'invaziei hunilor',
+    optionMatchTexts: {
+      0: { matchText: 'invaziei hunilor' },
+      1: { matchText: 'ceramică roșie romană, monede emise' },
+    },
+  },
+  52: {
+    sectionId: 'sec-parasirea',
+    matchText: 'o migrare în masă a băștinașilor',
+    optionMatchTexts: {
+      0: { matchText: 'o migrare în masă a băștinașilor' },
+      1: { matchText: 'dacă o armată temporar ocupantă s-ar retrage' },
+    },
+  },
+  53: {
+    sectionId: 'sec-dialecte',
+    matchText: 'ROMÂNĂ COMUNĂ / PRIMITIVĂ, PROTOROMÂNĂ sau STRĂROMÂNĂ',
+  },
+  54: {
+    sectionId: 'sec-dialecte',
+    matchText: 'stabilirea slavilor la S Dunării',
+  },
+  55: {
+    sectionId: 'sec-dialecte',
+    matchText:
+      'prima formă a rugăciunii, ajunsă până la noi și scrisă în alfabet latin',
+    optionMatchTexts: {
+      0: {
+        matchText:
+          'prima formă a rugăciunii, ajunsă până la noi și scrisă în alfabet latin',
+      },
+      1: { matchText: 'Părintele nostru ce iesti în ceriu' },
+    },
+  },
+  56: {
+    sectionId: 'sec-dialecte',
+    matchText:
+      'după evangheliile lui Matei și Luca (scrisă în alfabet chirilic)',
+  },
+  57: {
+    sectionId: 'sec-dialecte',
+    matchText: 'Aromânii sunt urmașii populației romanizate',
+    optionMatchTexts: {
+      0: { matchText: 'Aromânii sunt urmașii populației romanizate' },
+      1: { matchText: 'regiuni din Grecia, Macedonia, Albania' },
+    },
+  },
+  58: {
+    sectionId: 'sec-dialecte',
+    matchText: 'Să spunim noĭ că im Romînĭ',
+  },
+  59: {
+    sectionId: 'sec-dialecte',
+    matchText: 'împart aceeași structură lexico-gramaticală',
+    optionMatchTexts: {
+      0: { matchText: 'împart aceeași structură lexico-gramaticală' },
+      1: { matchText: 'ramificații sau prelungiri ale românei comune' },
+    },
+  },
+  60: {
+    sectionId: 'sec-teritoriu',
+    matchText: 'doar prima beneficiază de argumente credibile',
+    optionMatchTexts: {
+      0: { matchText: 'doar prima beneficiază de argumente credibile' },
+      1: { matchText: 'și-a pus bazele atât la nordul, cât și la sudul' },
+    },
+  },
+  61: {
+    sectionId: 'sec-straturi',
+    anchorId: 'substrat',
+    matchText: 'a ciupi',
+    optionMatchTexts: {
+      0: { anchorId: 'substrat', matchText: 'a ciupi' },
+      1: { anchorId: 'substrat', matchText: 'baci' },
+    },
+  },
+  62: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText:
+      'Câteva au în prezent un nr. restrâns de vorbitori din cauza presiunii limbilor',
+  },
+  63: {
+    sectionId: 'sec-straturi',
+    anchorId: 'strat',
+    matchText: 'barbă',
+  },
+  64: {
+    sectionId: 'sec-straturi',
+    anchorId: 'adstrat',
+    matchText: 'Bogdan',
+  },
+  65: {
+    sectionId: 'sec-parasirea',
+    matchText: 'informațiile despre latinitate sunt sărace și târzii',
+    optionMatchTexts: {
+      0: { matchText: 'informațiile despre latinitate sunt sărace și târzii' },
+      1: { matchText: 'săracă s-a instalat în edificiile mari abandonate' },
+    },
+  },
+  66: {
+    sectionId: 'sec-dialecte',
+    matchText: 'Dacoromânii sunt descendenți ai populației',
+    optionMatchTexts: {
+      0: { matchText: 'Dacoromânii sunt descendenți ai populației' },
+      1: { matchText: 'Tatã a nostru' },
+    },
+  },
+  67: {
+    sectionId: 'sec-cronicari',
+    matchText: 'observând totodată că graiul a primit și cuvinte de la vecini',
+    optionMatchTexts: {
+      0: {
+        matchText:
+          'observând totodată că graiul a primit și cuvinte de la vecini',
+      },
+      1: {
+        matchText: 'combătând legendele defăimătoare ale unor interpolatori',
+      },
+    },
+  },
+  68: {
+    sectionId: 'sec-cronicari',
+    matchText: 'pâine (panis), carne (caro), găină (galina)',
+    optionMatchTexts: {
+      0: { matchText: 'pâine (panis), carne (caro), găină (galina)' },
+      1: { matchText: 'Rumânii, câți se află lăcuitori la Țara Ungurească' },
+    },
+  },
+  69: {
+    sectionId: 'sec-cronicari',
+    matchText: 'Hronicul vechimei a romano-moldo-vlahilor',
+    optionMatchTexts: {
+      0: { matchText: 'Hronicul vechimei a romano-moldo-vlahilor' },
+      1: { matchText: 'valorifică limba română vie, populară' },
+    },
+  },
+  70: {
+    sectionId: 'sec-cronicari',
+    matchText: 'Școlii Ardelene',
+  },
 };
 
-export function getGrilaQuestionSource(id: number): GrilaSourceLocation {
-  return GRILA_SOURCES[id] ?? { sectionId: 'sec-teritoriu' };
+export function getGrilaQuestionSource(
+  id: number,
+  optionIndex?: number
+): { sectionId: SectionId; anchorId?: string; matchText: string } {
+  const base = GRILA_SOURCES[id] ?? {
+    sectionId: 'sec-teritoriu' as SectionId,
+    matchText: 'locul formării poporului',
+  };
+  if (
+    optionIndex !== undefined &&
+    base.optionMatchTexts &&
+    base.optionMatchTexts[optionIndex]
+  ) {
+    const ov = base.optionMatchTexts[optionIndex]!;
+    return {
+      sectionId: base.sectionId,
+      anchorId: ov.anchorId ?? base.anchorId,
+      matchText: ov.matchText,
+    };
+  }
+  return {
+    sectionId: base.sectionId,
+    anchorId: base.anchorId,
+    matchText: base.matchText,
+  };
 }
 
 export const GRILA_TEST_QUESTIONS: GrilaQuestion[] = [
@@ -933,8 +1409,7 @@ export const GRILA_TEST_QUESTIONS: GrilaQuestion[] = [
   },
   {
     id: 57,
-    question:
-      'Care este originea și răspândirea dialectului aromân?',
+    question: 'Care este originea și răspândirea dialectului aromân?',
     options: [
       'Origine: urmașii populației romanizate în Moesia (regiune sud-est dunăreană)',
       'Răspândire: în Peninsula Balcanică (regiuni din Grecia, Macedonia, Albania), dar și în România',
