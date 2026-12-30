@@ -41,7 +41,7 @@ export interface GamesPanelProps {
     subAnchor: string | undefined,
     matchText: string
   ) => void;
-  onExitToApp?: () => void;
+  onMidRoundChange?: (isMidRound: boolean) => void;
 }
 
 interface GameMeta {
@@ -178,9 +178,6 @@ function saveBest(key: string, score: number) {
   }
 }
 
-/* =========================================================================
- * GAME 1: Vama Cuvintelor (uppercase big term, no „Pașaport lexical”, passage link)
- * ========================================================================= */
 function drawPassportRound(usedWords: Set<string>): WordPassportCard[] {
   const sub = drawNonRepeating(
     WORD_PASSPORT_POOL.filter((w) => w.origin === 'substrat'),
@@ -436,7 +433,6 @@ const VamaCuvintelorGame: React.FC<{
 
   return (
     <div className="space-y-4">
-      {/* HUD */}
       <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-lg bg-[#FBF9F5] dark:bg-[#24201D] border border-stone-200 dark:border-[#38322D] text-sm">
         <div className="flex items-center gap-1" aria-label={`Vieți rămase: ${lives}`}>
           {[0, 1, 2].map((i) => (
@@ -461,7 +457,6 @@ const VamaCuvintelorGame: React.FC<{
         </div>
       </div>
 
-      {/* Term Card (large uppercase Romanian word, no „Pașaport lexical”) */}
       <div className="box-text p-6 sm:p-9 rounded-xl bg-white dark:bg-[#191614] border-2 border-dashed border-[#B07D2B]/60 dark:border-[#6A5127] text-center space-y-2.5">
         <div className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-wide text-stone-900 dark:text-[#FFFAF2] py-2 uppercase">
           {current?.word.toLocaleUpperCase('ro-RO')}
@@ -471,7 +466,6 @@ const VamaCuvintelorGame: React.FC<{
         </p>
       </div>
 
-      {/* Stamp Buttons */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
         {originButtons.map((btn) => {
           const isLocked = Boolean(feedback);
@@ -504,7 +498,6 @@ const VamaCuvintelorGame: React.FC<{
         })}
       </div>
 
-      {/* Auto-advancing Feedback Banner (passage links moved to final summary to prevent peeking) */}
       {feedback && (
         <div
           role="status"
@@ -537,9 +530,6 @@ const VamaCuvintelorGame: React.FC<{
   );
 };
 
-/* =========================================================================
- * GAME 2: Criptograma lui Coresi (32-word bank, regenerable, auto-advance)
- * ========================================================================= */
 const DISTRACTOR_LATIN_POOL = [
   'C',
   'X',
@@ -854,9 +844,6 @@ const CoresiCipherGame: React.FC<{
   );
 };
 
-/* =========================================================================
- * GAME 3: Mașina Timpului Scârțâie (18-event regenerable bank)
- * ========================================================================= */
 function drawTimelineRound(usedIds: Set<string>): TimelineEventCard[] {
   const picked = drawNonRepeating(
     TIMELINE_EVENTS_POOL,
@@ -937,7 +924,6 @@ const TimeMachineGame: React.FC<{
       saveBest(TIMP_BEST_KEY, finalScore);
       setBest((prev) => Math.max(prev, finalScore));
     } else {
-      // Partial progress score for events already placed correctly
       setScore(exactMatchesCount * 15);
     }
   };
@@ -1111,9 +1097,6 @@ const TimeMachineGame: React.FC<{
   );
 };
 
-/* =========================================================================
- * GAME 4: Gura Târgului (enlarged regenerable pools across all 3 decks)
- * ========================================================================= */
 const GuraTarguluiGame: React.FC<{
   onRoundCompleteChange?: (isComplete: boolean) => void;
 }> = ({ onRoundCompleteChange }) => {
@@ -1319,18 +1302,14 @@ const GuraTarguluiGame: React.FC<{
   );
 };
 
-/* =========================================================================
- * MAIN HUB: GamesPanel
- * ========================================================================= */
 export const GamesPanel: React.FC<GamesPanelProps> = ({
   onJumpToPassage,
-  onExitToApp,
+  onMidRoundChange,
 }) => {
   const [activeGameId, setActiveGameId] = useState<GameId | null>(null);
   const [gameStarted, setGameStarted] = useState(false);
   const [hasStartedRound, setHasStartedRound] = useState(false);
   const [roundFinished, setRoundFinished] = useState(false);
-  const [confirmExitOpen, setConfirmExitOpen] = useState(false);
 
   const activeMeta = GAMES_META.find((g) => g.id === activeGameId) ?? null;
   const otherGames = activeMeta
@@ -1339,27 +1318,26 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
 
   const isActiveMidRound = Boolean(activeMeta && hasStartedRound && !roundFinished);
 
+  useEffect(() => {
+    onMidRoundChange?.(isActiveMidRound);
+  }, [isActiveMidRound, onMidRoundChange]);
+
+  useEffect(() => {
+    return () => {
+      onMidRoundChange?.(false);
+    };
+  }, [onMidRoundChange]);
+
   const handleOpenGame = (id: GameId) => {
     setActiveGameId(id);
     setGameStarted(false);
     setHasStartedRound(false);
     setRoundFinished(false);
-    setConfirmExitOpen(false);
   };
 
   const handleStartActiveGame = () => {
     setGameStarted(true);
     setHasStartedRound(true);
-    setConfirmExitOpen(false);
-  };
-
-  const handleRequestExit = () => {
-    if (!onExitToApp) return;
-    if (isActiveMidRound) {
-      setConfirmExitOpen(true);
-      return;
-    }
-    onExitToApp();
   };
 
   return (
@@ -1423,7 +1401,6 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
         </div>
       ) : (
         <div className="mt-5 space-y-5">
-          {/* Compact bar with the OTHER 3 games — each shows its name + „Începe” */}
           <div className="flex flex-wrap items-center justify-center gap-2">
             {otherGames.map((g) => (
               <button
@@ -1440,7 +1417,6 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
             ))}
           </div>
 
-          {/* Always show clear instructions when opening or switching to any game, with its „Începe” button right below */}
           {!gameStarted ? (
             <div className="space-y-4">
               <div
@@ -1494,43 +1470,6 @@ export const GamesPanel: React.FC<GamesPanelProps> = ({
               <GuraTarguluiGame onRoundCompleteChange={setRoundFinished} />
             )}
           </div>
-        </div>
-      )}
-
-      {/* Anti-cheat Return to OLR Footer (instant when between games / finished; warns & resets round if mid-game) */}
-      {onExitToApp && (
-        <div className="mt-6 pt-5 border-t border-stone-200 dark:border-[#36302B] flex flex-col items-center gap-3">
-          {confirmExitOpen && isActiveMidRound ? (
-            <div className="box-text w-full max-w-lg p-4 rounded-xl bg-[#FBF3E2] dark:bg-[#2B2317] border border-[#DFC088] dark:border-[#6A5127] text-center space-y-3">
-              <p className="no-indent text-center font-medium text-stone-900 dark:text-[#F5F1EA]">
-                Dacă ieși acum, runda începută se pierde și se resetează. Continui?
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-2">
-                <button
-                  type="button"
-                  onClick={onExitToApp}
-                  className="nav-section-btn px-4 py-1.5 text-[13px] font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] transition-colors cursor-pointer"
-                >
-                  Da, ieși la lecții
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmExitOpen(false)}
-                  className="nav-section-btn px-4 py-1.5 text-[13px] font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#1C1917] text-stone-800 dark:text-[#EDE7DC] hover:border-[#1F5C63] transition-colors cursor-pointer"
-                >
-                  Rămân în joc
-                </button>
-              </div>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={handleRequestExit}
-              className="nav-section-btn inline-flex items-center gap-1.5 px-4 py-2 text-[13px] sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-[#FBF9F5] dark:bg-[#24201D] text-stone-800 dark:text-[#EDE7DC] hover:border-[#8B2635] dark:hover:border-[#D97A88] transition-colors cursor-pointer touch-manipulation"
-            >
-              {isActiveMidRound ? 'Ieși la lecții (OLR)' : 'Înapoi la lecții (OLR)'}
-            </button>
-          )}
         </div>
       )}
     </article>
