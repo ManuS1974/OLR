@@ -3,10 +3,8 @@ import {
   CheckCircle2,
   XCircle,
   MinusCircle,
-  RotateCcw,
   Award,
   Shuffle,
-  Clock,
   Square,
   Play,
   AlertTriangle,
@@ -250,25 +248,6 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     });
   };
 
-  const executeReplayTest = () => {
-    const reshuffled = shuffleArray(questionsRef.current);
-    const mins = estimateTestMinutes(reshuffled);
-    setQuestions(reshuffled);
-    setSelections({});
-    setPhase('ready');
-    setSecondsLeft(mins * 60);
-    setEndReason('normal');
-    setLimitWarningId(null);
-    setPendingInternalAction(null);
-    bucketCursorRef.current = { full: 0, partial: 0, zero: 0 };
-    window.requestAnimationFrame(() => {
-      const topEl = document.getElementById('sec-test-grila');
-      if (topEl) {
-        topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
-    });
-  };
-
   const executeGenerateNewTest = () => {
     const { selected, nextUsedIds } = drawTestFromBank(
       GRILA_TEST_QUESTIONS,
@@ -290,14 +269,6 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
         topEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     });
-  };
-
-  const handleRequestReplayTest = () => {
-    if (phase === 'running') {
-      setPendingInternalAction(() => executeReplayTest);
-      return;
-    }
-    executeReplayTest();
   };
 
   const handleRequestNewTest = () => {
@@ -380,18 +351,10 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
               : 'bg-white/95 dark:bg-[#1C1917]/95 border-[#9EC3C8] dark:border-[#2E595F] text-stone-900 dark:text-[#F5F1EA]'
           }`}
         >
-          <Clock
-            className={`w-4 h-4 shrink-0 ${
-              isLastFiveMinutes
-                ? 'text-[#B91C1C] dark:text-[#FCA5A5] animate-pulse'
-                : 'text-[#1F5C63] dark:text-[#7CC4CB]'
-            }`}
-            aria-hidden="true"
-          />
           <span
             className={`tabular-nums font-bold text-sm sm:text-base ${
               isLastFiveMinutes
-                ? 'text-[#B91C1C] dark:text-[#FCA5A5]'
+                ? 'text-[#B91C1C] dark:text-[#FCA5A5] animate-pulse'
                 : 'text-stone-900 dark:text-[#F5F1EA]'
             }`}
           >
@@ -452,7 +415,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
         </div>
       )}
 
-      <div className="pb-5 border-b border-stone-200 dark:border-[#36302B] text-center">
+      <div className="pb-4 border-b border-stone-200 dark:border-[#36302B] text-center">
         <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2">
           <div aria-hidden="true" />
           <h2 className="text-[clamp(1.2rem,2.6vw,1.65rem)] font-semibold text-[#681925] dark:text-[#EDA3AE] text-center">
@@ -469,73 +432,41 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
             </button>
           </div>
         </div>
-
-        <div className="box-text mt-4 max-w-2xl mx-auto p-3.5 sm:p-4 rounded-lg bg-[#FBF3E2] dark:bg-[#2B2317] border border-[#DFC088] dark:border-[#6A5127] text-[15px] font-medium text-stone-900 dark:text-[#F5F1EA] text-center space-y-1">
-          <p className="no-indent text-center">
-            Bifează răsp corect (max 2) la fiecare item de mai jos
-          </p>
-          <p className="no-indent text-center text-[#6B470C] dark:text-[#ECC781]">
-            La fiecare răspuns unic: 5p, 1 răsp corect din 2 - 2,5p.
-          </p>
-        </div>
-
-        {phase !== 'ready' && (answeredItemsCount > 0 || submitted) && (
-          <div className="mt-3 flex items-center justify-center">
-            <button
-              type="button"
-              onClick={handleRequestReplayTest}
-              className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              Reia testul
-            </button>
-          </div>
-        )}
       </div>
 
       {phase === 'ready' ? (
-        <div className="mt-6 max-w-2xl mx-auto box-text p-5 sm:p-7 rounded-xl bg-[#EAF4F5] dark:bg-[#17292B] border border-[#9EC3C8] dark:border-[#2E595F] text-center space-y-4">
-          <div className="w-11 h-11 mx-auto rounded-full bg-white dark:bg-[#1C1917] border border-[#9EC3C8] dark:border-[#2E595F] flex items-center justify-center">
-            <Clock
-              className="w-5 h-5 text-[#1F5C63] dark:text-[#7CC4CB]"
-              aria-hidden="true"
-            />
+        <div className="mt-4 max-w-2xl mx-auto box-text p-4 sm:p-5 rounded-xl bg-[#EAF4F5] dark:bg-[#17292B] border border-[#9EC3C8] dark:border-[#2E595F] text-center space-y-2.5">
+          <div className="space-y-0.5 text-stone-900 dark:text-[#F5F1EA]">
+            <p className="no-indent text-center font-semibold">
+              Bifează răsp corect (max 2) la fiecare item ({questions.length} itemi)
+            </p>
+            <p className="no-indent text-center text-[#6B470C] dark:text-[#ECC781] font-medium">
+              La fiecare răspuns unic: 5p · 1 răsp corect din 2: 2,5p · +10p din oficiu
+            </p>
           </div>
-          <h3 className="text-lg sm:text-xl font-semibold text-stone-900 dark:text-[#F5F1EA]">
-            Pregătire pentru test ({questions.length} itemi)
-          </h3>
-          <p className="no-indent text-center text-[15px] text-stone-800 dark:text-[#E5DFD5] leading-relaxed">
-            Cronometrul va porni de la{' '}
+
+          <p className="no-indent text-center text-stone-800 dark:text-[#E5DFD5] pt-2 border-t border-[#BDD7DB] dark:border-[#2E595F]">
+            Timp maxim estimat:{' '}
             <strong className="text-[#681925] dark:text-[#EDA3AE] tabular-nums">
               {estimatedMinutes} minute
             </strong>{' '}
-            — timp maxim estimat pentru acest test în funcție de lungimea
-            lecturii, timpul de gândire și reacție, precum și cel de bifare și
-            răzgândire.
+            (lectură, gândire, bifare și răzgândire). Ultimele{' '}
+            <strong className="text-[#B91C1C] dark:text-[#FCA5A5]">
+              5 minute
+            </strong>{' '}
+            apar cu roșu; simbolul <strong>Stop</strong> calculează punctajul și nota.
           </p>
-          <ul className="text-left text-sm text-stone-700 dark:text-[#D4CCC0] space-y-1.5 list-disc pl-5 max-w-lg mx-auto">
-            <li>
-              În timpul testului, butoanele de navigare de sus sunt blocate
-              (încercarea de a le accesa afișează avertizarea de pierdere a
-              punctajului și restartare).
-            </li>
-            <li>
-              Cronometrul rămâne flotant în dreapta sus; în ultimele{' '}
-              <strong className="text-[#B91C1C] dark:text-[#FCA5A5]">
-                5 minute
-              </strong>{' '}
-              se va afișa cu roșu.
-            </li>
-            <li>
-              Poți apăsa oricând simbolul <strong>Stop</strong> de pe cronometru
-              (sau butonul final) pentru a calcula punctajul și nota.
-            </li>
-          </ul>
-          <div className="pt-2">
+
+          <p className="no-indent text-center text-stone-700 dark:text-[#D4CCC0]">
+            În timpul testului, butoanele de sus sunt blocate (accesarea lor
+            avertizează asupra pierderii punctajului și restartării testului).
+          </p>
+
+          <div className="pt-1">
             <button
               type="button"
               onClick={handleStartTest}
-              className="nav-section-btn inline-flex items-center gap-2 px-6 py-2.5 text-sm sm:text-base font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+              className="nav-section-btn inline-flex items-center gap-2 px-5 py-2 text-sm font-semibold rounded-lg bg-[#8B2635] dark:bg-[#A63344] text-white hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
             >
               <Play className="w-4 h-4 fill-current" aria-hidden="true" />
               Începe testul
@@ -839,14 +770,6 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
                   variantele verzi pentru pasajul demonstrativ din lecție.
                 </p>
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
-                  <button
-                    type="button"
-                    onClick={handleRequestReplayTest}
-                    className="nav-section-btn inline-flex items-center gap-1.5 px-3 py-1.5 text-[13px] sm:text-sm font-semibold rounded-lg border border-stone-300 dark:border-[#4A423B] bg-white dark:bg-[#26221F] text-stone-800 dark:text-[#F0EAE0] hover:bg-stone-100 dark:hover:bg-[#312C28] transition-colors whitespace-nowrap shrink-0 cursor-pointer touch-manipulation"
-                  >
-                    <RotateCcw className="w-3.5 h-3.5" />
-                    Reia testul
-                  </button>
                   <button
                     type="button"
                     onClick={handleRequestNewTest}
