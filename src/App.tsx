@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowUp,
@@ -20,7 +20,10 @@ import { SEARCH_DOCUMENTS } from './data/searchIndex';
 import { InteractiveCanvas } from './components/InteractiveCanvas';
 import { renderSectionById } from './components/SectionPanels';
 import { QuizPanel } from './components/QuizPanel';
-import { GrilaTestPanel } from './components/GrilaTestPanel';
+import {
+  GrilaTestPanel,
+  SubmittedGrilaSnapshot,
+} from './components/GrilaTestPanel';
 import { GamesPanel } from './components/GamesPanel';
 import { HomeLanding } from './components/HomeLanding';
 import { AccessGate, hasValidAccessSession } from './components/AccessGate';
@@ -41,6 +44,86 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 const PROJECTION_STORAGE_KEY = 'limba-romana-projection';
+const GRILA_SUBMITTED_STORAGE_KEY = 'olr-submitted-grila-state';
+const GRILA_RETURN_ITEM_STORAGE_KEY = 'olr-grila-return-item';
+
+function readSubmittedGrilaFromStorage(): SubmittedGrilaSnapshot | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(GRILA_SUBMITTED_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SubmittedGrilaSnapshot>;
+    if (
+      !parsed ||
+      !Array.isArray(parsed.questionIds) ||
+      parsed.questionIds.length === 0 ||
+      typeof parsed.selections !== 'object' ||
+      parsed.selections === null
+    ) {
+      return null;
+    }
+    const endReason =
+      parsed.endReason === 'stop' || parsed.endReason === 'timeout'
+        ? parsed.endReason
+        : 'normal';
+    return {
+      questionIds: parsed.questionIds.filter((id) => typeof id === 'number'),
+      selections: parsed.selections,
+      endReason,
+      usedIds: Array.isArray(parsed.usedIds)
+        ? parsed.usedIds.filter((id) => typeof id === 'number')
+        : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeSubmittedGrilaToStorage(
+  snapshot: SubmittedGrilaSnapshot | null
+): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!snapshot) {
+      window.sessionStorage.removeItem(GRILA_SUBMITTED_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(
+        GRILA_SUBMITTED_STORAGE_KEY,
+        JSON.stringify(snapshot)
+      );
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function readTestReturnItemFromStorage(): number | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(GRILA_RETURN_ITEM_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = Number.parseInt(raw, 10);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeTestReturnItemToStorage(itemId: number | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (itemId == null) {
+      window.sessionStorage.removeItem(GRILA_RETURN_ITEM_STORAGE_KEY);
+    } else {
+      window.sessionStorage.setItem(
+        GRILA_RETURN_ITEM_STORAGE_KEY,
+        String(itemId)
+      );
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
 
 function getInitialSectionFromUrl(): SectionId | null {
   if (typeof window === 'undefined') return null;
@@ -142,12 +225,36 @@ export default function App() {
   >(null);
   const [testResetNonce, setTestResetNonce] = useState<number>(0);
 
+  // Stare salvată pentru testul predat + itemul sursă pentru revenirea din lecție
+  const [submittedGrilaSnapshot, setSubmittedGrilaSnapshot] =
+    useState<SubmittedGrilaSnapshot | null>(() =>
+      readSubmittedGrilaFromStorage()
+    );
+  const [testReturnQuestionId, setTestReturnQuestionId] = useState<
+    number | null
+  >(() => readTestReturnItemFromStorage());
+  const [pendingReturnToQuestionId, setPendingReturnToQuestionId] = useState<
+    number | null
+  >(null);
+
   // Stare pentru confirmarea ieșirii din pagina Joacă
   const [isJoacaMidRound, setIsJoacaMidRound] = useState<boolean>(false);
   const [confirmJoacaExitOpen, setConfirmJoacaExitOpen] =
     useState<boolean>(false);
 
   const pendingDictJumpRef = useRef<DictionaryEntry | null>(null);
+
+  const handlePersistSubmittedGrila = useCallback(
+    (snapshot: SubmittedGrilaSnapshot | null) => {
+      setSubmittedGrilaSnapshot(snapshot);
+      writeSubmittedGrilaToStorage(snapshot);
+    },
+    []
+  );
+
+  const handleReturnScrollHandled = useCallback(() => {
+    setPendingReturnToQuestionId(null);
+  }, []);
 
   const topNavLocked = activeSection === 'sec-test-grila' && isTestInProgress;
 
@@ -301,6 +408,8 @@ export default function App() {
     setIsTestInProgress(false);
     setIsJoacaMidRound(false);
     setConfirmJoacaExitOpen(false);
+    setTestReturnQuestionId(null);
+    writeTestReturnItemToStorage(null);
     try {
       const url = new URL(window.location.href);
       url.searchParams.delete('sectiune');
@@ -318,6 +427,7 @@ export default function App() {
       scrollToContent?: boolean;
       subAnchor?: string;
       keepDictHighlight?: boolean;
+      keepTestReturn?: boolean;
     }
   ) => {
     setActiveSection(sectionId);
@@ -330,6 +440,10 @@ export default function App() {
     }
     if (!options?.keepDictHighlight) {
       setDictHighlight('');
+    }
+    if (!options?.keepTestReturn) {
+      setTestReturnQuestionId(null);
+      writeTestReturnItemToStorage(null);
     }
     if (sectionId === 'sec-test-grila') {
       setSearchQuery('');
@@ -376,6 +490,9 @@ export default function App() {
     setPendingTestNavAction(null);
     setIsTestInProgress(false);
     setTestResetNonce((n) => n + 1);
+    handlePersistSubmittedGrila(null);
+    setTestReturnQuestionId(null);
+    writeTestReturnItemToStorage(null);
     action?.();
   };
 
@@ -399,8 +516,16 @@ export default function App() {
   const handleJumpToPassage = (
     targetSection: SectionId,
     subAnchor: string | undefined,
-    matchText: string
+    matchText: string,
+    fromQuestionId?: number
   ) => {
+    if (fromQuestionId !== undefined) {
+      setTestReturnQuestionId(fromQuestionId);
+      writeTestReturnItemToStorage(fromQuestionId);
+    } else {
+      setTestReturnQuestionId(null);
+      writeTestReturnItemToStorage(null);
+    }
     pendingDictJumpRef.current = {
       term: matchText,
       definition: '',
@@ -412,7 +537,18 @@ export default function App() {
     setDictHighlight(matchText);
     handleSelectSection(targetSection, {
       keepDictHighlight: true,
+      keepTestReturn: fromQuestionId !== undefined,
     });
+  };
+
+  const handleReturnToTest = () => {
+    const returnId = testReturnQuestionId;
+    setTestReturnQuestionId(null);
+    writeTestReturnItemToStorage(null);
+    setPendingReturnToQuestionId(returnId);
+    setSearchQuery('');
+    setDictHighlight('');
+    handleSelectSection('sec-test-grila');
   };
 
   const searchResults = useMemo(() => {
@@ -558,6 +694,13 @@ export default function App() {
       </>
     );
   }
+
+  const showTestReturnFloating =
+    activeSection !== null &&
+    activeSection !== 'sec-joaca' &&
+    activeSection !== 'sec-test-grila' &&
+    testReturnQuestionId !== null &&
+    submittedGrilaSnapshot !== null;
 
   return (
     <>
@@ -783,7 +926,9 @@ export default function App() {
 
         <main
           className={`app-container flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 ${
-            activeSection === 'sec-joaca' ? 'joaca-main' : ''
+            activeSection === 'sec-joaca' || showTestReturnFloating
+              ? 'joaca-main'
+              : ''
           }`}
         >
           {activeSection === null ? (
@@ -805,6 +950,10 @@ export default function App() {
                   onJumpToPassage={handleJumpToPassage}
                   onTestInProgressChange={setIsTestInProgress}
                   resetNonce={testResetNonce}
+                  savedSnapshot={submittedGrilaSnapshot}
+                  onPersistSubmittedSnapshot={handlePersistSubmittedGrila}
+                  returnToQuestionId={pendingReturnToQuestionId}
+                  onReturnScrollHandled={handleReturnScrollHandled}
                 />
               ) : activeSection === 'sec-joaca' ? (
                 <GamesPanel
@@ -931,7 +1080,7 @@ export default function App() {
           </div>
         )}
 
-        {/* Butoane flotante: pe pagina Joacă sunt verticale în extreme (nu acoperă textul) pe același rând */}
+        {/* Butoane flotante: pe pagina Joacă sau la revenirea din feedback-ul testului sunt verticale în extreme (nu acoperă textul) pe același rând */}
         {activeSection === 'sec-joaca' ? (
           <>
             <div
@@ -948,6 +1097,51 @@ export default function App() {
                 <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span className="joaca-vertical-text text-[12px] font-semibold leading-none whitespace-nowrap">
                   Spre lecții
+                </span>
+              </button>
+            </div>
+
+            <div
+              aria-label="Navigare rapidă"
+              className="no-print fixed bottom-4 right-1.5 sm:bottom-6 sm:right-2.5 z-40"
+            >
+              <button
+                type="button"
+                onClick={() => {
+                  window.scrollTo({
+                    top: 0,
+                    behavior: 'instant' as ScrollBehavior,
+                  });
+                  document.documentElement.scrollTop = 0;
+                  document.body.scrollTop = 0;
+                }}
+                aria-label="Sus"
+                title="Mergi sus"
+                className="floating-nav-btn w-8 py-2.5 px-1 flex flex-col items-center justify-center gap-1.5 rounded-full bg-[#8B2635] dark:bg-[#A63344] text-white border border-[#B07D2B]/40 shadow-md hover:bg-[#681925] dark:hover:bg-[#8E2B3A] transition-colors cursor-pointer touch-manipulation"
+              >
+                <ArrowUp className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="joaca-vertical-text text-[12px] font-semibold leading-none whitespace-nowrap">
+                  Sus
+                </span>
+              </button>
+            </div>
+          </>
+        ) : showTestReturnFloating ? (
+          <>
+            <div
+              aria-label="Înapoi la test"
+              className="no-print fixed bottom-4 left-1.5 sm:bottom-6 sm:left-2.5 z-40"
+            >
+              <button
+                type="button"
+                onClick={handleReturnToTest}
+                aria-label="Înapoi la test"
+                title="Înapoi la itemul din test"
+                className="floating-nav-btn w-8 py-2.5 px-1 flex flex-col items-center justify-center gap-1.5 rounded-full bg-[#1F5C63] dark:bg-[#27757E] text-white border border-[#9EC3C8]/50 shadow-md hover:bg-[#17464C] dark:hover:bg-[#1E5C63] transition-colors cursor-pointer touch-manipulation"
+              >
+                <ArrowLeft className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                <span className="joaca-vertical-text text-[12px] font-semibold leading-none whitespace-nowrap">
+                  Înapoi
                 </span>
               </button>
             </div>
@@ -1006,7 +1200,7 @@ export default function App() {
 
         <footer
           className={`app-container max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2 text-center ${
-            activeSection !== null ? 'pb-20 sm:pb-10' : 'pb-6'
+            activeSection !== null ? 'pb-20' : 'pb-6'
           }`}
         >
           <p className="text-[11px] sm:text-xs text-stone-500 dark:text-[#9A9185] leading-relaxed text-center">

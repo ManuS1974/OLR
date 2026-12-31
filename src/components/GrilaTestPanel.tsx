@@ -16,14 +16,28 @@ import {
 } from '../data/grilaTestData';
 import { SectionId } from '../data/romanianHistoryData';
 
+export interface SubmittedGrilaSnapshot {
+  questionIds: number[];
+  selections: Record<number, number[]>;
+  endReason: 'normal' | 'stop' | 'timeout';
+  usedIds?: number[];
+}
+
 interface GrilaTestPanelProps {
   onJumpToPassage?: (
     targetSection: SectionId,
     subAnchor: string | undefined,
-    matchText: string
+    matchText: string,
+    fromQuestionId?: number
   ) => void;
   onTestInProgressChange?: (inProgress: boolean) => void;
   resetNonce?: number;
+  savedSnapshot?: SubmittedGrilaSnapshot | null;
+  onPersistSubmittedSnapshot?: (
+    snapshot: SubmittedGrilaSnapshot | null
+  ) => void;
+  returnToQuestionId?: number | null;
+  onReturnScrollHandled?: () => void;
 }
 
 const OPTION_LETTERS = ['a', 'b', 'c', 'd', 'e'] as const;
@@ -110,13 +124,68 @@ function formatTimer(totalSec: number): string {
 type TestPhase = 'ready' | 'running' | 'submitted';
 type ScoreBucket = 'full' | 'partial' | 'zero';
 
+function restoreQuestionsFromSnapshot(
+  snapshot: SubmittedGrilaSnapshot | null | undefined
+): GrilaQuestion[] | null {
+  if (
+    !snapshot ||
+    !Array.isArray(snapshot.questionIds) ||
+    snapshot.questionIds.length === 0
+  ) {
+    return null;
+  }
+  const byId = new Map(GRILA_TEST_QUESTIONS.map((q) => [q.id, q]));
+  const restored = snapshot.questionIds
+    .map((id) => byId.get(id))
+    .filter((q): q is GrilaQuestion => Boolean(q));
+  return restored.length > 0 ? restored : null;
+}
+
 export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
   onJumpToPassage,
   onTestInProgressChange,
   resetNonce = 0,
+  savedSnapshot = null,
+  onPersistSubmittedSnapshot,
+  returnToQuestionId = null,
+  onReturnScrollHandled,
 }) => {
-  const usedIdsRef = useRef<Set<number>>(new Set());
+  const restoredOnMountRef = useRef<
+    | {
+        questions: GrilaQuestion[];
+        selections: Record<number, number[]>;
+        endReason: 'normal' | 'stop' | 'timeout';
+        usedIds: Set<number>;
+      }
+    | null
+    | undefined
+  >(undefined);
+
+  if (restoredOnMountRef.current === undefined) {
+    const restoredQuestions = restoreQuestionsFromSnapshot(savedSnapshot);
+    if (restoredQuestions && savedSnapshot) {
+      restoredOnMountRef.current = {
+        questions: restoredQuestions,
+        selections: savedSnapshot.selections ?? {},
+        endReason: savedSnapshot.endReason ?? 'normal',
+        usedIds: new Set(
+          savedSnapshot.usedIds && savedSnapshot.usedIds.length > 0
+            ? savedSnapshot.usedIds
+            : restoredQuestions.map((q) => q.id)
+        ),
+      };
+    } else {
+      restoredOnMountRef.current = null;
+    }
+  }
+
+  const usedIdsRef = useRef<Set<number>>(
+    restoredOnMountRef.current?.usedIds ?? new Set()
+  );
   const [questions, setQuestions] = useState<GrilaQuestion[]>(() => {
+    if (restoredOnMountRef.current) {
+      return restoredOnMountRef.current.questions;
+    }
     const { selected, nextUsedIds } = drawTestFromBank(
       GRILA_TEST_QUESTIONS,
       new Set()
@@ -133,14 +202,21 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
   const questionsRef = useRef<GrilaQuestion[]>(questions);
   questionsRef.current = questions;
 
-  const [phase, setPhase] = useState<TestPhase>('ready');
-  const [secondsLeft, setSecondsLeft] = useState<number>(
-    () => estimateTestMinutes(questions) * 60
+  const [phase, setPhase] = useState<TestPhase>(() =>
+    restoredOnMountRef.current ? 'submitted' : 'ready'
+  );
+  const [secondsLeft, setSecondsLeft] = useState<number>(() =>
+    restoredOnMountRef.current ? 0 : estimateTestMinutes(questions) * 60
   );
   const [endReason, setEndReason] = useState<'normal' | 'stop' | 'timeout'>(
-    'normal'
+    () => restoredOnMountRef.current?.endReason ?? 'normal'
   );
-  const [selections, setSelections] = useState<Record<number, number[]>>({});
+  const [selections, setSelections] = useState<Record<number, number[]>>(
+    () => restoredOnMountRef.current?.selections ?? {}
+  );
+  const selectionsRef = useRef<Record<number, number[]>>(selections);
+  selectionsRef.current = selections;
+
   const [limitWarningId, setLimitWarningId] = useState<number | null>(null);
   const [highlightedQuestionId, setHighlightedQuestionId] = useState<
     number | null
@@ -167,8 +243,10 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     };
   }, [onTestInProgressChange]);
 
+  const prevResetNonceRef = useRef<number>(resetNonce);
   useEffect(() => {
-    if (resetNonce === 0) return;
+    if (resetNonce === prevResetNonceRef.current) return;
+    prevResetNonceRef.current = resetNonce;
     const reshuffled = shuffleArray(questionsRef.current);
     const mins = estimateTestMinutes(reshuffled);
     setQuestions(reshuffled);
@@ -179,7 +257,38 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     setLimitWarningId(null);
     setPendingInternalAction(null);
     bucketCursorRef.current = { full: 0, partial: 0, zero: 0 };
-  }, [resetNonce]);
+    onPersistSubmittedSnapshot?.(null);
+  }, [resetNonce, onPersistSubmittedSnapshot]);
+
+  useEffect(() => {
+    if (highlightedQuestionId === null) return;
+    const timerId = window.setTimeout(() => {
+      setHighlightedQuestionId(null);
+    }, 2200);
+    return () => window.clearTimeout(timerId);
+  }, [highlightedQuestionId]);
+
+  useEffect(() => {
+    if (returnToQuestionId == null || phase !== 'submitted') return;
+    let cancelled = false;
+    const timerId = window.setTimeout(() => {
+      if (cancelled) return;
+      window.requestAnimationFrame(() => {
+        if (cancelled) return;
+        const el = document.getElementById(`grila-item-${returnToQuestionId}`);
+        if (el) {
+          el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          setHighlightedQuestionId(returnToQuestionId);
+        }
+        onReturnScrollHandled?.();
+      });
+    }, 80);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timerId);
+    };
+  }, [returnToQuestionId, phase, onReturnScrollHandled]);
 
   useEffect(() => {
     if (phase !== 'running') return;
@@ -204,6 +313,12 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     setPhase('submitted');
     setPendingInternalAction(null);
     bucketCursorRef.current = { full: 0, partial: 0, zero: 0 };
+    onPersistSubmittedSnapshot?.({
+      questionIds: questionsRef.current.map((q) => q.id),
+      selections: selectionsRef.current,
+      endReason: reason,
+      usedIds: Array.from(usedIdsRef.current),
+    });
     window.requestAnimationFrame(() => {
       window.requestAnimationFrame(() => {
         const summaryEl = document.getElementById('grila-score-summary');
@@ -220,6 +335,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     setEndReason('normal');
     setSecondsLeft(estimatedMinutes * 60);
     setPhase('running');
+    onPersistSubmittedSnapshot?.(null);
   };
 
   const handleToggleOption = (questionId: number, optionIndex: number) => {
@@ -263,6 +379,7 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     setLimitWarningId(null);
     setPendingInternalAction(null);
     bucketCursorRef.current = { full: 0, partial: 0, zero: 0 };
+    onPersistSubmittedSnapshot?.(null);
     window.requestAnimationFrame(() => {
       const topEl = document.getElementById('sec-test-grila');
       if (topEl) {
@@ -331,9 +448,6 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
     if (el) {
       el.scrollIntoView({ behavior: 'smooth', block: 'center' });
       setHighlightedQuestionId(targetId);
-      window.setTimeout(() => {
-        setHighlightedQuestionId((prev) => (prev === targetId ? null : prev));
-      }, 2200);
     }
   };
 
@@ -563,13 +677,22 @@ export const GrilaTestPanel: React.FC<GrilaTestPanelProps> = ({
                           <button
                             key={oi}
                             type="button"
-                            onClick={() =>
+                            onClick={() => {
+                              onPersistSubmittedSnapshot?.({
+                                questionIds: questionsRef.current.map(
+                                  (q) => q.id
+                                ),
+                                selections: selectionsRef.current,
+                                endReason,
+                                usedIds: Array.from(usedIdsRef.current),
+                              });
                               onJumpToPassage?.(
                                 source.sectionId,
                                 source.anchorId,
-                                source.matchText
-                              )
-                            }
+                                source.matchText,
+                                item.id
+                              );
+                            }}
                             className={`group w-full min-h-[42px] flex items-start gap-3 p-3 rounded-lg border text-[15px] text-left transition-colors touch-manipulation cursor-pointer hover:brightness-95 dark:hover:brightness-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#2B8A4B] ${rowStyle}`}
                           >
                             <input
